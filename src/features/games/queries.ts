@@ -22,7 +22,7 @@ export async function listGames(q: string, sort: LibrarySort): Promise<LibraryGa
   const { supabase } = await requireUser();
   let query = supabase
     .from("games")
-    .select("id,title,rating,cover_path,created_at,playthroughs(status,created_at)");
+    .select("id,title,rating,cover_path,cover_url,created_at,playthroughs(status,created_at)");
 
   const term = q.trim().replace(/[\\%_]/g, (c) => `\\${c}`);
   if (term) query = query.ilike("title", `%${term}%`);
@@ -39,7 +39,8 @@ export async function listGames(q: string, sort: LibrarySort): Promise<LibraryGa
   const urls = await signCovers(supabase, rows.map((r) => r.cover_path));
   return rows.map((r) => ({
     ...r,
-    coverUrl: r.cover_path ? (urls.get(r.cover_path) ?? null) : null,
+    // Власне завантажене фото має перевагу над посиланням із RAWG.
+    coverUrl: (r.cover_path ? urls.get(r.cover_path) : null) ?? r.cover_url ?? null,
   }));
 }
 
@@ -56,6 +57,6 @@ export async function getGame(id: string) {
   return {
     game: game as Game,
     playthroughs: (playthroughs ?? []) as Playthrough[],
-    coverUrl: game.cover_path ? (urls.get(game.cover_path) ?? null) : null,
+    coverUrl: (game.cover_path ? urls.get(game.cover_path) : null) ?? game.cover_url ?? null,
   };
 }

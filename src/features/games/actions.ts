@@ -6,7 +6,7 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { uk } from "@/i18n/uk";
 import { createClient, requireUser } from "@/server/supabase";
-import { COVER_MAX_BYTES, COVER_TYPES } from "./types";
+import { COVER_MAX_BYTES, COVER_TYPES, type FieldSource, type Prefill } from "./types";
 
 export type FormState = { error?: string } | undefined;
 
@@ -65,6 +65,74 @@ const gameSchema = z.object({
 
 const blank = (v: string | undefined) => (v && v.length > 0 ? v : null);
 
+const prefillSchema = z.object({
+  source: z.enum(["rawg", "url", "manual"]),
+  sourceUrl: z.url().max(2000).nullable(),
+  title: z.string().max(200),
+  developer: z.string().max(200),
+  publisher: z.string().max(200),
+  description: z.string().max(5000),
+  coverUrl: z.url().max(2000).nullable(),
+  storyHours: z.string().max(10),
+  storyHoursSource: z.enum(["ai_estimate"]).nullable(),
+  rawgPlaytime: z.number().nullable(),
+  aiStatus: z.enum(["ok", "cached", "unavailable", "limit", "disabled"]).nullable(),
+});
+
+function readPrefill(raw: FormDataEntryValue | null): Prefill | null {
+  if (typeof raw !== "string" || !raw) return null;
+  try {
+    const parsed = prefillSchema.safeParse(JSON.parse(raw));
+    if (!parsed.success) return null;
+    const p = parsed.data;
+    // Посилання на джерело лише https; обкладинка теж.
+    if (p.coverUrl && !p.coverUrl.startsWith("https://")) p.coverUrl = null;
+    if (p.sourceUrl && !/^https?:\/\//.test(p.sourceUrl)) p.sourceUrl = null;
+    return p;
+  } catch {
+    return null;
+  }
+}
+
+/** Джерело кожного поля й кількість ручних правок щодо предзаповнення (AD-6). */
+function attribute(
+  prefill: Prefill | null,
+  values: { title: string; developer: string; publisher: string; description: string; storyHours: string },
+  coverUploaded: boolean,
+) {
+  const sources: Record<string, FieldSource> = {};
+  let edits = 0;
+  const base: FieldSource = prefill?.source ?? "manual";
+
+  const mark = (field: keyof typeof values, original: string, key: string, originalSource: FieldSource) => {
+    const now = values[field];
+    if (!now) {
+      if (prefill && original) edits++; // власник стер значення з джерела
+      return;
+    }
+    if (prefill && original && now === original) {
+      sources[key] = originalSource;
+    } else {
+      sources[key] = "manual";
+      if (prefill && original) edits++;
+    }
+  };
+
+  mark("title", prefill?.title ?? "", "title", base);
+  mark("developer", prefill?.developer ?? "", "developer", base);
+  mark("publisher", prefill?.publisher ?? "", "publisher", base);
+  mark("description", prefill?.description ?? "", "description", base);
+  mark("storyHours", prefill?.storyHours ?? "", "story_hours", prefill?.storyHoursSource ?? base);
+
+  if (coverUploaded) {
+    sources.cover = "manual";
+    if (prefill?.coverUrl) edits++;
+  } else if (prefill?.coverUrl) {
+    sources.cover = base;
+  }
+  return { sources, edits };
+}
+
 export async function createGame(_prev: FormState, fd: FormData): Promise<FormState> {
   const rawHours = String(fd.get("storyHours") ?? "").trim().replace(",", ".");
   const hours = rawHours === "" ? null : Number(rawHours);
@@ -89,6 +157,18 @@ export async function createGame(_prev: FormState, fd: FormData): Promise<FormSt
 
   const { supabase, user } = await requireUser();
   const d = parsed.data;
+  const prefill = readPrefill(fd.get("prefill"));
+  const { sources, edits } = attribute(
+    prefill,
+    {
+      title: d.title,
+      developer: d.developer ?? "",
+      publisher: d.publisher ?? "",
+      description: d.description ?? "",
+      storyHours: d.storyHours === null ? "" : String(d.storyHours),
+    },
+    !!cover,
+  );
 
   const { data: game, error } = await supabase
     .from("games")
@@ -98,7 +178,11 @@ export async function createGame(_prev: FormState, fd: FormData): Promise<FormSt
       publisher: blank(d.publisher),
       description: blank(d.description),
       story_hours: d.storyHours,
-      metadata_source: "manual",
+      cover_url: prefill?.coverUrl ?? null,
+      source_url: prefill?.sourceUrl ?? null,
+      metadata_source: prefill?.source ?? "manual",
+      field_sources: sources,
+      manual_edit_count: edits,
     })
     .select("id")
     .single();

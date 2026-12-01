@@ -32,6 +32,9 @@ export default async function GamePage({ params }: { params: Promise<{ id: strin
         <Tile label={uk.game.primary} value={uk.game.noValue} />
         <Tile label={uk.game.storyTime} value={game.story_hours != null ? `${game.story_hours} ${uk.library.hours}` : uk.game.noValue} />
       </section>
+      {game.field_sources?.story_hours === "ai_estimate" && (
+        <p className="-mt-4 text-sm text-warn">{uk.newGame.aiEstimate}</p>
+      )}
       <p className="-mt-4 text-sm text-muted">{uk.game.mock}</p>
 
       <section className="flex flex-col gap-2">
@@ -49,6 +52,14 @@ export default async function GamePage({ params }: { params: Promise<{ id: strin
           </ul>
         )}
       </section>
+
+      {game.metadata_source === "rawg" && game.source_url && (
+        <p className="text-sm text-muted">
+          <a href={game.source_url} target="_blank" rel="noopener noreferrer" className="text-accent underline">
+            {uk.newGame.rawgAttribution}
+          </a>
+        </p>
+      )}
 
       <ReviewForm gameId={game.id} initial={game.review ?? ""} />
 
