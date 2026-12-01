@@ -1,0 +1,37 @@
+name: backup
+# AD-7: щотижневий експорт усіх таблиць. Файл шифрується перед завантаженням, тож навіть у публічному
+# репозиторії артефакт не можна прочитати без EXPORT_PASSPHRASE. У журнал потрапляють лише лічильники.
+on:
+  schedule:
+    - cron: "23 5 * * 0"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  export:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Export
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+        run: node scripts/export.mjs export.json
+      - name: Encrypt
+        env:
+          EXPORT_PASSPHRASE: ${{ secrets.EXPORT_PASSPHRASE }}
+        run: |
+          set -euo pipefail
+          openssl enc -aes-256-cbc -pbkdf2 -salt -in export.json -out "psstats-export-$(date -u +%F).json.enc" -pass env:EXPORT_PASSPHRASE
+          shred -u export.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: psstats-export
+          path: psstats-export-*.json.enc
+          retention-days: 90
+          if-no-files-found: error
