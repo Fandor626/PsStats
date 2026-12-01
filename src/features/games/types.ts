@@ -11,7 +11,32 @@ export type Game = {
   rating: number | null; // 1..6, 6 = улюблена (AD-9)
   review: string | null;
   metadata_source: "rawg" | "ai_estimate" | "url" | "manual";
+  cover_url: string | null;
+  field_sources: Record<string, FieldSource>;
+  source_url: string | null;
   created_at: string;
+};
+
+export type FieldSource = "rawg" | "ai_estimate" | "url" | "manual";
+
+/** Дані, якими екран «Нова гра» предзаповнено; сервер порівнює з ними, щоб порахувати ручні правки. */
+export type Prefill = {
+  source: "rawg" | "url" | "manual";
+  sourceUrl: string | null;
+  title: string;
+  developer: string;
+  publisher: string;
+  description: string;
+  coverUrl: string | null;
+  storyHours: string; // порожньо, якщо немає
+  storyHoursSource: "ai_estimate" | null;
+  rawgPlaytime: number | null;
+  aiStatus: "ok" | "cached" | "unavailable" | "limit" | "disabled" | null;
+};
+
+export const emptyPrefill: Prefill = {
+  source: "manual", sourceUrl: null, title: "", developer: "", publisher: "", description: "",
+  coverUrl: null, storyHours: "", storyHoursSource: null, rawgPlaytime: null, aiStatus: null,
 };
 
 export type Playthrough = {
@@ -23,7 +48,7 @@ export type Playthrough = {
   created_at: string;
 };
 
-export type LibraryGame = Pick<Game, "id" | "title" | "rating" | "cover_path" | "created_at"> & {
+export type LibraryGame = Pick<Game, "id" | "title" | "rating" | "cover_path" | "cover_url" | "created_at"> & {
   playthroughs: Pick<Playthrough, "status" | "created_at">[];
   coverUrl: string | null;
 };
