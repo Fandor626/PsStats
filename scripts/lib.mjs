@@ -14,7 +14,8 @@ export function headers(key, extra = {}) {
 export async function fetchAll(baseUrl, key, table, fetchImpl = fetch) {
   const rows = [];
   for (let from = 0; ; from += PAGE) {
-    const res = await fetchImpl(`${baseUrl}/rest/v1/${table}?select=*&order=created_at.asc,id.asc`.replace(",id.asc", table === "ai_estimates" ? "" : ",id.asc"), {
+    const order = table === "ai_estimates" ? "created_at.asc,key.asc" : "created_at.asc,id.asc";
+    const res = await fetchImpl(`${baseUrl}/rest/v1/${table}?select=*&order=${order}`, {
       headers: headers(key, { range: `${from}-${from + PAGE - 1}`, "range-unit": "items" }),
     });
     if (!res.ok) throw new Error(`Експорт ${table}: HTTP ${res.status}`);
