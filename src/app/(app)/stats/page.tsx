@@ -1,10 +1,115 @@
+import Link from "next/link";
+import { Bar } from "@/components/Bar";
+import { diffToStory } from "@/domain/primary";
+import { formatDuration } from "@/domain/time";
+import { getOverallStats } from "@/features/stats/queries";
 import { uk } from "@/i18n/uk";
+import { DiffText, monthLabel } from "./diff-text";
 
-export default function StatsPage() {
+export default async function StatsPage() {
+  const s = await getOverallStats();
+  if (s.gamesCount === 0 || s.sessionsCount === 0) {
+    return (
+      <main className="flex flex-col gap-4">
+        <h1 className="text-[28px] font-bold">{uk.stats.title}</h1>
+        <p className="text-muted">{uk.stats.empty}</p>
+      </main>
+    );
+  }
+  const maxGame = Math.max(...s.games.map((g) => g.totalSeconds), 1);
+  const months = [...s.months].reverse(); // від старішого до новішого
+  const maxMonth = Math.max(...months.map((m) => m.seconds), 1);
+  const compared = s.games.filter((g) => g.primary);
+
   return (
-    <main className="flex flex-col gap-4">
+    <main className="flex flex-col gap-8">
       <h1 className="text-[28px] font-bold">{uk.stats.title}</h1>
-      <p className="text-muted">{uk.stats.soon}</p>
+
+      <section className="grid grid-cols-2 gap-2 text-center sm:grid-cols-4">
+        <Tile label={uk.stats.totalHours} value={formatDuration(s.totalSeconds)} />
+        <Tile label={uk.stats.games} value={String(s.gamesCount)} />
+        <Tile label={uk.stats.sessions} value={String(s.sessionsCount)} />
+        <Tile label={uk.stats.monthsInRow} value={String(s.monthsInRow)} />
+      </section>
+
+      <section className="flex flex-col gap-3">
+        <h2 className="text-xl font-semibold">{uk.stats.topGames}</h2>
+        <ul className="flex flex-col gap-2">
+          {s.games.filter((g) => g.totalSeconds > 0).map((g) => (
+            <li key={g.id}>
+              <Link href={`/stats/games/${g.id}`} className="flex flex-col gap-1 rounded-card bg-surface p-3">
+                <span className="flex justify-between gap-2">
+                  <span className="font-semibold">{g.title}</span>
+                  <span className="num text-muted">{formatDuration(g.totalSeconds)}</span>
+                </span>
+                <Bar value={g.totalSeconds} max={maxGame} />
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <section className="flex flex-col gap-3">
+        <h2 className="text-xl font-semibold">{uk.stats.byMonth}</h2>
+        <ul className="flex flex-col gap-2">
+          {months.map((m) => (
+            <li key={m.month} className="flex flex-col gap-1">
+              <span className="flex justify-between"><span>{monthLabel(m.month)}</span><span className="num text-muted">{formatDuration(m.seconds)}</span></span>
+              <Bar value={m.seconds} max={maxMonth} className="bg-success" />
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      {compared.length > 0 && (
+        <section className="flex flex-col gap-3">
+          <h2 className="text-xl font-semibold">{uk.stats.comparison}</h2>
+          <ul className="flex flex-col gap-2">
+            {compared.map((g) => {
+              const diff = diffToStory(g.primary!.seconds, g.storyHours);
+              return (
+                <li key={g.id} className="rounded-card bg-surface p-3">
+                  <Link href={`/stats/games/${g.id}`} className="font-semibold">{g.title}</Link>
+                  <p className="num text-sm text-muted">
+                    {uk.stats.primary}: {formatDuration(g.primary!.seconds)}
+                    {g.storyHours !== null && <> · {uk.stats.story}: {g.storyHours} {uk.library.hours}</>}
+                  </p>
+                  {diff !== null && <p className="num text-sm"><DiffText seconds={diff} /></p>}
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      )}
+
+      <section className="flex flex-col gap-2">
+        <h2 className="text-xl font-semibold">{uk.stats.history}</h2>
+        {s.games.map((g) => (
+          <details key={g.id} className="rounded-card bg-surface">
+            <summary className="flex min-h-11 cursor-pointer items-center justify-between gap-2 p-3">
+              <span className="font-semibold">{g.title}</span>
+              <span className="num text-sm text-muted">{g.playthroughs.length}</span>
+            </summary>
+            <ul className="flex flex-col border-t border-surface-2">
+              {g.playthroughs.map((p) => (
+                <li key={p.id} className="flex justify-between gap-2 p-3">
+                  <span>{p.label} · <span className="text-muted">{uk.library.status[p.status]}</span></span>
+                  <span className="num">{formatDuration(p.seconds)}</span>
+                </li>
+              ))}
+            </ul>
+          </details>
+        ))}
+      </section>
     </main>
+  );
+}
+
+function Tile({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="rounded-card bg-surface p-3">
+      <div className="num text-xl font-semibold">{value}</div>
+      <div className="text-xs text-muted">{label}</div>
+    </div>
   );
 }
