@@ -1,0 +1,25 @@
+[[entry]]
+id = 1
+type = "story"
+title = "Власник входить і додає гру вручну"
+description = "Власник входить у розгорнутий застосунок, додає гру вручну (з власним фото), оцінює її й залишає відгук, а проєкт не засинає. Людина створює акаунти Supabase і Vercel."
+verify = "На розгорнутому сайті власник входить, додає гру з фото, ставить оцінку й улюблену, пише відгук; без входу дані недоступні."
+covers = ["R1", "R2", "R3", "R8"]
+after = []
+hitl = true
+risk = "medium"
+refine = true
+references = ["design — _bmad-output/EXPERIENCE.md#екрани", "design — _bmad-output/DESIGN.md", "architecture — _bmad-output/architecture-psstats.md#invariants-and-decisions"]
+
+[[entry]]
+id = 2
+type = "story"
+title = "Нова гра отримує метадані автоматично"
+description = "За назвою або посиланням застосунок пропонує обкладинку, розробника, видавця, опис і час сюжету, а власник перевіряє й виправляє перед збереженням. Людина отримує ключі RAWG і Gemini."
+verify = "Власник вводить назву, обирає знайдену гру, бачить предзаповнену картку з джерелами; мітка «оцінка ШІ» зникає після ручної правки; імпорт за посиланням працює або дає зрозумілу помилку."
+covers = ["R4", "R5", "R6", "R7"]
+after = [1]
+hitl = true
+risk = "high"
+refine = true
+references = ["design — _bmad-output/EXPERIENCE.md#екран-нова-гра-прототип-2026-12-01", "architecture — _bmad-output/architecture-psstats.md#ai-and-probabilistic-boundaries"]
