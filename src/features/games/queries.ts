@@ -68,7 +68,37 @@ export async function getGame(id: string) {
     sessions: (sessions ?? []) as Session[],
     playthroughSeconds: Object.fromEntries((ptTotals ?? []).map((t) => [t.playthrough_id as string, Number(t.total_seconds)])) as Record<string, number>,
     totalSeconds: Number(gTotal?.total_seconds ?? 0),
+    primaryExplicitId: (game.primary_playthrough_id as string | null) ?? null,
     playthroughs: (playthroughs ?? []) as Playthrough[],
     coverUrl: (game.cover_path ? urls.get(game.cover_path) : null) ?? game.cover_url ?? null,
+  };
+}
+
+export async function getPlaythrough(gameId: string, ptId: string) {
+  const { supabase } = await requireUser();
+  const { data: pt } = await supabase.from("playthroughs").select("*").eq("id", ptId).eq("game_id", gameId).maybeSingle();
+  if (!pt) notFound();
+  const { data: game } = await supabase.from("games").select("id,title,primary_playthrough_id").eq("id", gameId).maybeSingle();
+  if (!game) notFound();
+  const { data: all } = await supabase.from("playthroughs").select("id,created_at").eq("game_id", gameId).order("created_at", { ascending: true });
+  const { data: sessions } = await supabase
+    .from("sessions")
+    .select("id,playthrough_id,started_at,ended_at,duration_seconds,comment")
+    .eq("playthrough_id", ptId)
+    .order("started_at", { ascending: false });
+  const { data: totals } = await supabase.from("playthrough_totals").select("*").eq("playthrough_id", ptId).maybeSingle();
+  const index = (all ?? []).findIndex((p) => p.id === ptId);
+  return {
+    game: game as { id: string; title: string; primary_playthrough_id: string | null },
+    playthrough: pt as Playthrough,
+    index,
+    sessions: (sessions ?? []) as Session[],
+    stats: {
+      totalSeconds: Number(totals?.total_seconds ?? 0),
+      sessionsCount: Number(totals?.sessions_count ?? 0),
+      longestSeconds: Number(totals?.longest_seconds ?? 0),
+      firstStartedAt: (totals?.first_started_at as string | null) ?? null,
+      lastEndedAt: (totals?.last_ended_at as string | null) ?? null,
+    },
   };
 }

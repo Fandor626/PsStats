@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Cover } from "@/features/games/Cover";
 import { getGame } from "@/features/games/queries";
+import { effectivePrimary } from "@/domain/primary";
 import { formatDuration } from "@/domain/time";
 import { uk } from "@/i18n/uk";
 import { ChangeCover } from "./ChangeCover";
@@ -10,7 +11,11 @@ import { SessionsPanel } from "./SessionsPanel";
 
 export default async function GamePage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const { game, playthroughs, coverUrl, sessions, playthroughSeconds, totalSeconds } = await getGame(id);
+  const { game, playthroughs, coverUrl, sessions, playthroughSeconds, totalSeconds, primaryExplicitId } = await getGame(id);
+  const primary = effectivePrimary(
+    playthroughs.map((p) => ({ id: p.id, status: p.status, totalSeconds: playthroughSeconds[p.id] ?? 0, createdAt: p.created_at })),
+    primaryExplicitId,
+  );
   const credits = [game.developer, game.publisher].filter(Boolean).join(" · ");
 
   return (
@@ -31,7 +36,7 @@ export default async function GamePage({ params }: { params: Promise<{ id: strin
 
       <section className="grid grid-cols-3 gap-2 text-center" aria-label="Підсумок">
         <Tile label={uk.game.hoursTotal} value={formatDuration(totalSeconds)} />
-        <Tile label={uk.game.primary} value={uk.game.noValue} />
+        <Tile label={uk.game.primary} value={primary ? formatDuration(primary.totalSeconds) : uk.game.noValue} />
         <Tile label={uk.game.storyTime} value={game.story_hours != null ? `${game.story_hours} ${uk.library.hours}` : uk.game.noValue} />
       </section>
       {game.field_sources?.story_hours === "ai_estimate" && (
@@ -41,6 +46,9 @@ export default async function GamePage({ params }: { params: Promise<{ id: strin
       <section className="flex flex-col gap-2">
         <h2 className="text-xl font-semibold">{uk.game.playthroughs}</h2>
         <SessionsPanel
+          gameId={game.id}
+          primaryId={primary?.id ?? null}
+          hasExplicitPrimary={!!primaryExplicitId}
           playthroughs={playthroughs.map((p, i) => ({
             id: p.id,
             label: p.name ?? `${uk.game.unnamedPlaythrough} ${i + 1}`,
