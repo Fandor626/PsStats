@@ -1,0 +1,40 @@
+@import "tailwindcss";
+
+/* Токени з _bmad-output/DESIGN.md */
+@theme {
+  --color-bg: #0e1116;
+  --color-surface: #171c24;
+  --color-surface-2: #202733;
+  --color-text: #e8ecf2;
+  --color-muted: #9aa6b8;
+  --color-accent: #4f8cff;
+  --color-success: #3dd68c;
+  --color-warn: #f5b544;
+  --color-danger: #ff6b6b;
+  --color-star: #f5c84c;
+  --color-fav: #ff7ac6;
+  --radius-card: 12px;
+  --radius-field: 8px;
+}
+
+html, body { background: var(--color-bg); color: var(--color-text); }
+body { font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; font-size: 16px; }
+.num { font-variant-numeric: tabular-nums; }
+
+:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+
+.field {
+  width: 100%; min-height: 44px; padding: 10px 12px;
+  background: var(--color-surface-2); border-radius: var(--radius-field);
+  border: 1px solid transparent; color: var(--color-text);
+}
+.field:focus { border-color: var(--color-accent); outline: none; }
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  min-height: 44px; padding: 0 16px; border-radius: var(--radius-field);
+  background: var(--color-surface-2); color: var(--color-text); font-weight: 600;
+}
+.btn-primary { background: var(--color-accent); color: #fff; }
+.btn:disabled { opacity: .6; }
+.label { display: block; margin-bottom: 4px; font-size: 14px; color: var(--color-muted); }
