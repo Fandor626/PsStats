@@ -14,3 +14,8 @@ export function effectivePrimary(items: PrimaryCandidate[], explicitId: string |
   if (done.length === 0) return null;
   return [...done].sort((a, b) => a.totalSeconds - b.totalSeconds || a.createdAt.localeCompare(b.createdAt))[0];
 }
+
+/** Різниця «основне проходження − сюжет» у секундах (додатне = довше за сюжет); null, якщо сюжету немає. */
+export function diffToStory(primarySeconds: number, storyHours: number | null): number | null {
+  return storyHours === null ? null : Math.round(primarySeconds - storyHours * 3600);
+}

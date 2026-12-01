@@ -22,3 +22,10 @@ test("явний вибір має перевагу, навіть якщо не 
 test("явний вибір зниклого проходження ігнорується", () => {
   assert.equal(effectivePrimary([p("a", "completed", 100)], "ghost")?.id, "a");
 });
+
+import { diffToStory } from "../src/domain/primary.ts";
+test("різниця з сюжетом", () => {
+  assert.equal(diffToStory(12 * 3600, 10), 7200);
+  assert.equal(diffToStory(8 * 3600, 10), -7200);
+  assert.equal(diffToStory(3600, null), null);
+});

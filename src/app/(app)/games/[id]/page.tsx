@@ -43,6 +43,8 @@ export default async function GamePage({ params }: { params: Promise<{ id: strin
         <p className="-mt-4 text-sm text-warn">{uk.newGame.aiEstimate}</p>
       )}
 
+      <Link href={`/stats/games/${game.id}`} className="btn self-start text-accent">{uk.game.gameStatsLink} ›</Link>
+
       <section className="flex flex-col gap-2">
         <h2 className="text-xl font-semibold">{uk.game.playthroughs}</h2>
         <SessionsPanel
