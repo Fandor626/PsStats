@@ -3,6 +3,8 @@
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { formatDuration, formatLocal } from "@/domain/time";
+import Link from "next/link";
+import { createPlaythrough, setPlaythroughStatus, setPrimaryPlaythrough } from "@/features/playthroughs/actions";
 import { deleteSession } from "@/features/sessions/actions";
 import type { PlaythroughStatus, Session } from "@/features/games/types";
 import { uk } from "@/i18n/uk";
@@ -10,9 +12,23 @@ import { SessionSheet, type SheetInitial } from "./SessionSheet";
 
 export type PanelPlaythrough = { id: string; label: string; status: PlaythroughStatus; totalSeconds: number };
 
-type Toast = { text: string; undo?: () => void };
+type Toast = { text: string; action?: { label: string; run: () => void } };
 
-export function SessionsPanel({ playthroughs, sessions }: { playthroughs: PanelPlaythrough[]; sessions: Session[] }) {
+export function SessionsPanel({
+  gameId,
+  playthroughs,
+  sessions,
+  primaryId = null,
+  hasExplicitPrimary = false,
+  mode = "game",
+}: {
+  gameId: string;
+  playthroughs: PanelPlaythrough[];
+  sessions: Session[];
+  primaryId?: string | null;
+  hasExplicitPrimary?: boolean;
+  mode?: "game" | "playthrough";
+}) {
   const router = useRouter();
   const [sheet, setSheet] = useState<{ initial?: SheetInitial } | null>(null);
   const [hidden, setHidden] = useState<Set<string>>(new Set());
@@ -64,33 +80,84 @@ export function SessionsPanel({ playthroughs, sessions }: { playthroughs: PanelP
     pendingDelete.current = { id, timer };
     setToast({
       text: uk.session.deleted,
-      undo: () => {
-        clearTimeout(timer);
-        pendingDelete.current = null;
-        unhide(id);
-        setToast(null);
+      action: {
+        label: uk.session.undo,
+        run: () => {
+          clearTimeout(timer);
+          pendingDelete.current = null;
+          unhide(id);
+          setToast(null);
+        },
       },
     });
+  }
+
+  async function changeStatus(ptId: string, status: "completed" | "abandoned") {
+    const r = await setPlaythroughStatus(ptId, status);
+    if ("error" in r) return flash(r.error);
+    router.refresh();
+    // UJ-4: якщо основного ще не обрано явно, запропонувати зробити цю гру основною.
+    if (status === "completed" && !hasExplicitPrimary) {
+      if (toastTimer.current) clearTimeout(toastTimer.current);
+      setToast({
+        text: uk.playthrough.primaryAsk,
+        action: {
+          label: uk.playthrough.makePrimary,
+          run: async () => {
+            setToast(null);
+            await setPrimaryPlaythrough(gameId, ptId);
+            router.refresh();
+          },
+        },
+      });
+      toastTimer.current = setTimeout(() => setToast(null), 8000);
+    }
+  }
+
+  async function addPlaythrough() {
+    const r = await createPlaythrough(gameId);
+    if ("error" in r) return flash(r.error);
+    flash(uk.playthrough.created);
+    router.refresh();
   }
 
   const sheetPlaythroughs = playthroughs.map((p) => ({ id: p.id, label: p.label }));
 
   return (
     <section className="flex flex-col gap-4">
-      <button className="btn btn-primary" onClick={() => setSheet({})} disabled={playthroughs.length === 0}>
-        + {uk.session.add}
-      </button>
+      <div className="flex flex-wrap gap-2">
+        <button className="btn btn-primary" onClick={() => setSheet({})} disabled={playthroughs.length === 0}>
+          + {uk.session.add}
+        </button>
+        {mode === "game" && (
+          <button className="btn" onClick={addPlaythrough}>{uk.playthrough.new}</button>
+        )}
+      </div>
 
       {playthroughs.map((p) => {
         const list = sessions.filter((s) => s.playthrough_id === p.id && !hidden.has(s.id));
         return (
           <details key={p.id} open className="rounded-card bg-surface">
             <summary className="flex min-h-11 cursor-pointer items-center justify-between gap-2 p-3">
-              <span className="font-semibold">{p.label}</span>
+              <span className="font-semibold">
+                {p.label}
+                {p.id === primaryId && <span className="ml-2 text-sm text-star" title={uk.playthrough.primaryNow}>★ {uk.playthrough.primaryNow}</span>}
+              </span>
               <span className="num text-sm text-muted">
                 {uk.library.status[p.status]} · {formatDuration(p.totalSeconds)} · {uk.session.sessionsCount(list.length)}
               </span>
             </summary>
+            {mode === "game" && (
+              <div className="flex flex-wrap gap-2 px-3 pb-3">
+                {p.status === "in_progress" && (
+                  <>
+                    <button className="btn min-h-11 text-sm text-success" onClick={() => changeStatus(p.id, "completed")}>{uk.playthrough.markCompleted}</button>
+                    <button className="btn min-h-11 text-sm" onClick={() => changeStatus(p.id, "abandoned")}>{uk.playthrough.markAbandoned}</button>
+                  </>
+                )}
+                <Link className="btn min-h-11 text-sm text-accent" href={`/games/${gameId}/playthroughs/${p.id}`}>{uk.playthrough.open} ›</Link>
+              </div>
+            )}
             {list.length === 0 ? (
               <p className="px-3 pb-3 text-muted">{uk.session.noSessions}</p>
             ) : (
@@ -135,7 +202,7 @@ export function SessionsPanel({ playthroughs, sessions }: { playthroughs: PanelP
       {toast && (
         <div role="status" className="fixed inset-x-4 bottom-20 z-40 mx-auto flex max-w-md items-center justify-between gap-3 rounded-card bg-surface-2 p-3 shadow-lg">
           <span>{toast.text}</span>
-          {toast.undo && <button className="btn min-h-11 text-accent" onClick={toast.undo}>{uk.session.undo}</button>}
+          {toast.action && <button className="btn min-h-11 text-accent" onClick={toast.action.run}>{toast.action.label}</button>}
         </div>
       )}
     </section>
