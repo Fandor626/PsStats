@@ -51,7 +51,17 @@ export type Playthrough = {
 export type LibraryGame = Pick<Game, "id" | "title" | "rating" | "cover_path" | "cover_url" | "created_at"> & {
   playthroughs: Pick<Playthrough, "status" | "created_at">[];
   coverUrl: string | null;
+  totalSeconds: number;
 };
 
 export const COVER_MAX_BYTES = 4 * 1024 * 1024;
 export const COVER_TYPES = ["image/jpeg", "image/png", "image/webp"];
+
+export type Session = {
+  id: string;
+  playthrough_id: string;
+  started_at: string;
+  ended_at: string;
+  duration_seconds: number;
+  comment: string | null;
+};
