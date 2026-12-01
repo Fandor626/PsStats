@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
 import { requireUser } from "@/server/supabase";
-import type { Game, LibraryGame, Playthrough } from "./types";
+import type { Game, LibraryGame, Playthrough, Session } from "./types";
 
 export type LibrarySort = "recent" | "title" | "rating";
 
@@ -35,10 +35,13 @@ export async function listGames(q: string, sort: LibrarySort): Promise<LibraryGa
   const { data, error } = await query;
   if (error) throw new Error(error.message);
 
-  const rows = (data ?? []) as Omit<LibraryGame, "coverUrl">[];
+  const rows = (data ?? []) as Omit<LibraryGame, "coverUrl" | "totalSeconds">[];
+  const { data: totals } = await supabase.from("game_totals").select("game_id,total_seconds");
+  const secs = new Map((totals ?? []).map((t) => [t.game_id as string, Number(t.total_seconds)]));
   const urls = await signCovers(supabase, rows.map((r) => r.cover_path));
   return rows.map((r) => ({
     ...r,
+    totalSeconds: secs.get(r.id) ?? 0,
     // Власне завантажене фото має перевагу над посиланням із RAWG.
     coverUrl: (r.cover_path ? urls.get(r.cover_path) : null) ?? r.cover_url ?? null,
   }));
@@ -53,9 +56,18 @@ export async function getGame(id: string) {
     .select("*")
     .eq("game_id", id)
     .order("created_at", { ascending: true });
+  const ids = (playthroughs ?? []).map((p) => p.id);
+  const { data: sessions } = ids.length
+    ? await supabase.from("sessions").select("id,playthrough_id,started_at,ended_at,duration_seconds,comment").in("playthrough_id", ids).order("started_at", { ascending: false })
+    : { data: [] };
+  const { data: ptTotals } = await supabase.from("playthrough_totals").select("playthrough_id,total_seconds").eq("game_id", id);
+  const { data: gTotal } = await supabase.from("game_totals").select("total_seconds").eq("game_id", id).maybeSingle();
   const urls = await signCovers(supabase, [game.cover_path]);
   return {
     game: game as Game,
+    sessions: (sessions ?? []) as Session[],
+    playthroughSeconds: Object.fromEntries((ptTotals ?? []).map((t) => [t.playthrough_id as string, Number(t.total_seconds)])) as Record<string, number>,
+    totalSeconds: Number(gTotal?.total_seconds ?? 0),
     playthroughs: (playthroughs ?? []) as Playthrough[],
     coverUrl: (game.cover_path ? urls.get(game.cover_path) : null) ?? game.cover_url ?? null,
   };

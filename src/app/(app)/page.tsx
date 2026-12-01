@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Cover } from "@/features/games/Cover";
 import { listGames, type LibrarySort } from "@/features/games/queries";
 import { Stars } from "@/features/games/Stars";
+import { formatDuration } from "@/domain/time";
 import { uk } from "@/i18n/uk";
 
 const statusColor = { in_progress: "text-accent", completed: "text-success", abandoned: "text-muted" } as const;
@@ -45,7 +46,7 @@ export default async function LibraryPage({
                   <Cover title={g.title} url={g.coverUrl} className="aspect-[3/4] w-full" />
                   <div className="flex flex-col gap-1 p-3">
                     <span className="line-clamp-2 font-semibold">{g.title}</span>
-                    <span className="num text-sm text-muted">0 {uk.library.hours}</span>
+                    <span className="num text-sm text-muted">{formatDuration(g.totalSeconds)}</span>
                     <Stars rating={g.rating} />
                     {latest && (
                       <span className={`text-xs font-semibold ${statusColor[latest.status]}`}>
