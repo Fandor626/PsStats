@@ -24,7 +24,7 @@ export async function listGames(q: string, sort: LibrarySort, status: LibrarySta
   const { supabase } = await requireUser();
   let query = supabase
     .from("games")
-    .select("id,title,rating,cover_path,cover_url,created_at,playthroughs(id,status,created_at)");
+    .select("id,title,rating,cover_path,cover_url,created_at,playthroughs!game_id(id,status,created_at)");
 
   const term = q.trim().replace(/[\\%_]/g, (c) => `\\${c}`);
   if (term) query = query.ilike("title", `%${term}%`);
@@ -129,7 +129,7 @@ export const getActiveTimer = cache(async (): Promise<ActiveTimer | null> => {
   const { supabase } = await requireUser();
   const { data } = await supabase
     .from("active_timers")
-    .select("started_at,playthrough_id,playthroughs(game_id,games(title))")
+    .select("started_at,playthrough_id,playthroughs(game_id,games!game_id(title))")
     .maybeSingle();
   if (!data) return null;
   const pt = data.playthroughs as unknown as { game_id: string; games: { title: string } | null } | null;
