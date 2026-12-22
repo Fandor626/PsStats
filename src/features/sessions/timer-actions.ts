@@ -27,16 +27,57 @@ export async function startTimer(playthroughId: string): Promise<TimerResult> {
   return { ok: true, message: uk.timer.started };
 }
 
-/** Зупиняє таймер і записує сесію від моменту старту до «зараз». Коротше хвилини не записується. */
-export async function stopTimer(comment = ""): Promise<TimerResult> {
-  if (comment.length > 2000) return { error: uk.timer.failed };
+/** Пауза / відновлення: поточний відрізок додається до accumulated_seconds. */
+export async function pauseTimer(): Promise<TimerResult> {
   const { supabase } = await requireUser();
-  const { data: timer } = await supabase.from("active_timers").select("playthrough_id,started_at").maybeSingle();
+  const { data: t } = await supabase.from("active_timers").select("started_at,paused_at,accumulated_seconds,playthrough_id").maybeSingle();
+  if (!t) return { error: uk.timer.none };
+  if (t.paused_at) return { ok: true, message: uk.timer.paused };
+  const seg = Math.max(0, Math.round((Date.now() - Date.parse(t.started_at as string)) / 1000));
+  const { error } = await supabase
+    .from("active_timers")
+    .update({ paused_at: new Date().toISOString(), accumulated_seconds: Number(t.accumulated_seconds) + seg })
+    .eq("playthrough_id", t.playthrough_id);
+  if (error) return { error: uk.timer.failed };
+  refreshAll();
+  return { ok: true, message: uk.timer.paused };
+}
+
+export async function resumeTimer(): Promise<TimerResult> {
+  const { supabase } = await requireUser();
+  const { data: t } = await supabase.from("active_timers").select("paused_at,playthrough_id").maybeSingle();
+  if (!t) return { error: uk.timer.none };
+  if (!t.paused_at) return { ok: true, message: uk.timer.resumed };
+  const { error } = await supabase
+    .from("active_timers")
+    .update({ paused_at: null, started_at: new Date().toISOString() })
+    .eq("playthrough_id", t.playthrough_id);
+  if (error) return { error: uk.timer.failed };
+  refreshAll();
+  return { ok: true, message: uk.timer.resumed };
+}
+
+/**
+ * Зупиняє таймер і записує сесію тривалістю «активний час» (без пауз), що закінчується «зараз».
+ * Якщо вказано overrideMinutes (захист від забутого таймера), береться воно. Коротше хвилини не записується.
+ */
+export async function stopTimer(comment = "", overrideMinutes?: number): Promise<TimerResult> {
+  if (comment.length > 2000) return { error: uk.timer.failed };
+  if (overrideMinutes !== undefined && !(Number.isFinite(overrideMinutes) && overrideMinutes >= 0 && overrideMinutes <= 24 * 60)) {
+    return { error: uk.timer.failed };
+  }
+  const { supabase } = await requireUser();
+  const { data: timer } = await supabase
+    .from("active_timers")
+    .select("playthrough_id,started_at,paused_at,accumulated_seconds")
+    .maybeSingle();
   if (!timer) return { error: uk.timer.none };
 
-  const started = new Date(timer.started_at as string);
   const ended = new Date();
-  const seconds = Math.round((ended.getTime() - started.getTime()) / 1000);
+  const segment = timer.paused_at ? 0 : Math.max(0, Math.round((ended.getTime() - Date.parse(timer.started_at as string)) / 1000));
+  const active = Number(timer.accumulated_seconds ?? 0) + segment;
+  const seconds = overrideMinutes !== undefined ? Math.round(overrideMinutes * 60) : active;
+  const started = new Date(ended.getTime() - seconds * 1000);
 
   let message: string = uk.timer.tooShort;
   if (seconds >= MIN_SECONDS) {

@@ -1,5 +1,7 @@
 import Link from "next/link";
 import { LibraryFilters } from "./LibraryFilters";
+import { TodayBlock } from "./TodayBlock";
+import { getTodayData } from "@/features/stats/today";
 import { PlayButton } from "@/components/PlayButton";
 import { Cover } from "@/features/games/Cover";
 import { getActiveTimer, listGames, type LibrarySort, type LibraryStatus } from "@/features/games/queries";
@@ -27,9 +29,20 @@ export default async function LibraryPage({
   const sort: LibrarySort = sp.sort === "title" || sp.sort === "rating" || sp.sort === "played" ? sp.sort : "recent";
   const status: LibraryStatus = sp.status === "in_progress" || sp.status === "completed" || sp.status === "abandoned" ? sp.status : "all";
   const shelf = sp.shelf === "library" || sp.shelf === "backlog" || sp.shelf === "wishlist" ? sp.shelf : "all";
-  const games = await listGames(q, sort, status, shelf);
-  const timer = await getActiveTimer();
   const filtered = !!q || status !== "all" || shelf !== "all";
+  const [games, timer, today] = await Promise.all([
+    listGames(q, sort, status, shelf),
+    getActiveTimer(),
+    filtered ? Promise.resolve(null) : getTodayData(),
+  ]);
+  const continueItems = filtered
+    ? []
+    : games
+        .filter((g) => g.lastPlayedAt && g.playthroughs.length > 0)
+        .filter((g) => [...g.playthroughs].sort((a, b) => b.created_at.localeCompare(a.created_at))[0].status === "in_progress")
+        .sort((a, b) => (b.lastPlayedAt ?? "").localeCompare(a.lastPlayedAt ?? ""))
+        .slice(0, 3)
+        .map((g) => ({ id: g.id, title: g.title, coverUrl: g.coverUrl, playthroughId: pickPlaythrough(g.playthroughs), totalSeconds: g.totalSeconds }));
 
   return (
     <main className="flex flex-col gap-4">
@@ -37,6 +50,8 @@ export default async function LibraryPage({
         {uk.library.title}
         {games.length > 0 && <span className="num ml-2 text-base font-normal text-muted">{games.length}</span>}
       </h1>
+
+      {today && games.length > 0 && <TodayBlock data={today} items={continueItems} timerRunning={!!timer} />}
 
       <LibraryFilters />
 

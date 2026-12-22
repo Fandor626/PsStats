@@ -29,7 +29,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         </div>
       </div>
       <SyncQueue />
-      <TimerHost timer={timer ? { startedAt: timer.startedAt, gameId: timer.gameId, gameTitle: timer.gameTitle } : null} />
+      <TimerHost timer={timer ? { startedAt: timer.startedAt, pausedAt: timer.pausedAt, accumulatedSeconds: timer.accumulatedSeconds, gameId: timer.gameId, gameTitle: timer.gameTitle } : null} />
       <BottomNav />
     </>
   );
