@@ -1,5 +1,6 @@
 import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
+import { cache } from "react";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 
@@ -33,10 +34,15 @@ export async function createClient() {
   });
 }
 
-/** Повертає клієнт і користувача або відправляє на вхід. */
-export async function requireUser() {
+/**
+ * Повертає клієнт і користувача або відправляє на вхід.
+ * getClaims перевіряє підпис JWT локально (без запиту до Supabase), а cache() ділить результат
+ * між layout, сторінкою й запитами в межах одного HTTP-запиту. Раніше кожен виклик ходив у мережу.
+ */
+export const requireUser = cache(async () => {
   const supabase = await createClient();
-  const { data } = await supabase.auth.getUser();
-  if (!data.user) redirect("/login");
-  return { supabase, user: data.user };
-}
+  const { data } = await supabase.auth.getClaims();
+  const claims = data?.claims;
+  if (!claims?.sub) redirect("/login");
+  return { supabase, user: { id: claims.sub, email: typeof claims.email === "string" ? claims.email : null } };
+});

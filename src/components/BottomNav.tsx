@@ -14,7 +14,7 @@ export function BottomNav() {
   const path = usePathname();
   return (
     <nav className="fixed inset-x-0 bottom-0 z-10 border-t border-surface-2 bg-surface pb-[env(safe-area-inset-bottom)]">
-      <ul className="mx-auto flex max-w-3xl">
+      <ul className="mx-auto flex max-w-3xl md:max-w-4xl">
         {items.map((i) => {
           const active = i.match(path);
           return (

@@ -17,6 +17,7 @@ export default async function EditGamePage({ params }: { params: Promise<{ id: s
         publisher: game.publisher ?? "",
         description: game.description ?? "",
         storyHours: game.story_hours === null ? "" : String(game.story_hours),
+        price: game.price_uah === null || game.price_uah === undefined ? "" : String(game.price_uah),
       }} />
     </main>
   );

@@ -2,12 +2,14 @@ import Link from "next/link";
 import { Bar } from "@/components/Bar";
 import { diffToStory } from "@/domain/primary";
 import { formatDuration } from "@/domain/time";
+import { getExtraStats } from "@/features/stats/extra";
+import { Heatmap } from "@/features/stats/Heatmap";
 import { getOverallStats } from "@/features/stats/queries";
 import { uk } from "@/i18n/uk";
 import { DiffText, monthLabel } from "./diff-text";
 
 export default async function StatsPage() {
-  const s = await getOverallStats();
+  const [s, x] = await Promise.all([getOverallStats(), getExtraStats()]);
   if (s.gamesCount === 0 || s.sessionsCount === 0) {
     return (
       <main className="flex flex-col gap-4">
@@ -31,6 +33,111 @@ export default async function StatsPage() {
         <Tile label={uk.stats.sessions} value={String(s.sessionsCount)} />
         <Tile label={uk.stats.monthsInRow} value={String(s.monthsInRow)} />
       </section>
+
+      <section className="grid grid-cols-3 gap-2 text-center">
+        <Tile label={uk.stats.streakCurrent} value={`${x.currentStreak} ${uk.stats.days}`} />
+        <Tile label={uk.stats.streakLongest} value={`${x.longestStreak} ${uk.stats.days}`} />
+        <Tile label={uk.stats.completion} value={String(x.completedGames)} />
+      </section>
+      <p className="-mt-6 text-sm text-muted">{uk.stats.completionOf(x.completedCount, x.playthroughsCount)}</p>
+
+      {x.goalHours !== null && (
+        <section className="flex flex-col gap-2 rounded-card bg-surface p-3">
+          <div className="flex justify-between gap-2">
+            <span className="font-semibold">{uk.goal.progress}</span>
+            <span className="num text-muted">{formatDuration(x.monthSeconds)} / {x.goalHours} {uk.library.hours}</span>
+          </div>
+          <Bar value={x.monthSeconds} max={x.goalHours * 3600} className={x.monthSeconds >= x.goalHours * 3600 ? "bg-success" : "bg-accent"} />
+          <p className="text-sm text-muted">
+            {x.monthSeconds >= x.goalHours * 3600 ? uk.goal.reached : `${uk.goal.left} ${formatDuration(x.goalHours * 3600 - x.monthSeconds)}`}
+          </p>
+        </section>
+      )}
+
+      <section className="flex flex-col gap-3">
+        <h2 className="text-xl font-semibold">{uk.stats.heatmap}</h2>
+        <Heatmap days={x.days} />
+      </section>
+
+      <section className="flex flex-col gap-3">
+        <h2 className="text-xl font-semibold">{uk.stats.weekdays}</h2>
+        <ul className="flex flex-col gap-2">
+          {x.byWeekday.map((w) => (
+            <li key={w.weekday} className="flex items-center gap-3">
+              <span className="w-8 text-muted">{uk.stats.weekdayNames[w.weekday - 1]}</span>
+              <div className="flex-1"><Bar value={w.seconds} max={Math.max(...x.byWeekday.map((d) => d.seconds), 1)} /></div>
+              <span className="num w-20 text-right text-sm text-muted">{formatDuration(w.seconds)}</span>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <section className="flex flex-col gap-3">
+        <h2 className="text-xl font-semibold">{uk.stats.hours}</h2>
+        <div className="flex h-28 items-end gap-0.5" role="img" aria-label={uk.stats.hours}>
+          {x.byHour.map((h) => (
+            <div key={h.hour} className="flex-1 rounded-t-sm bg-accent" title={`${h.hour}:00 · ${formatDuration(h.seconds)}`}
+              style={{ height: `${Math.max(h.seconds > 0 ? 4 : 0, Math.round((h.seconds / Math.max(...x.byHour.map((b) => b.seconds), 1)) * 100))}%` }} />
+          ))}
+        </div>
+        <div className="num flex justify-between text-xs text-muted"><span>0</span><span>6</span><span>12</span><span>18</span><span>23</span></div>
+      </section>
+
+      {x.genres.length > 0 && (
+        <section className="flex flex-col gap-3">
+          <h2 className="text-xl font-semibold">{uk.stats.genres}</h2>
+          <ul className="flex flex-col gap-2">
+            {x.genres.map((g) => (
+              <li key={g.genre} className="flex flex-col gap-1">
+                <span className="flex justify-between"><span>{g.genre}</span><span className="num text-muted">{formatDuration(g.seconds)}</span></span>
+                <Bar value={g.seconds} max={Math.max(...x.genres.map((q) => q.seconds), 1)} className="bg-fav" />
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {x.platforms.length > 1 && (
+        <section className="flex flex-col gap-3">
+          <h2 className="text-xl font-semibold">{uk.platform.byPlatform}</h2>
+          <ul className="flex flex-col gap-2">
+            {x.platforms.map((p) => (
+              <li key={p.platform} className="flex flex-col gap-1">
+                <span className="flex justify-between"><span>{uk.platform[p.platform as keyof typeof uk.platform] as string}</span><span className="num text-muted">{formatDuration(p.seconds)}</span></span>
+                <Bar value={p.seconds} max={Math.max(...x.platforms.map((q) => q.seconds), 1)} className="bg-accent" />
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {x.pricedGames > 0 && (
+        <section className="flex flex-col gap-3">
+          <h2 className="text-xl font-semibold">{uk.price.spent}</h2>
+          <p className="num text-2xl font-semibold">{Math.round(x.spentUah).toLocaleString("uk-UA")} ₴</p>
+          {x.costRanking.length > 0 && (
+            <>
+              <h3 className="text-muted">{uk.price.ranking}</h3>
+              <ul className="flex flex-col gap-1">
+                {x.costRanking.slice(0, 10).map((c) => (
+                  <li key={c.gameId} className="flex justify-between">
+                    <Link href={`/games/${c.gameId}`} className="text-accent">{c.title}</Link>
+                    <span className="num text-muted">{c.perHour.toLocaleString("uk-UA")} {uk.price.perHourShort}</span>
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
+        </section>
+      )}
+
+      {x.years.length > 0 && (
+        <p>
+          {x.years.map((y) => (
+            <Link key={y} href={`/stats/year/${y}`} className="btn mr-2 mb-2 text-accent">{uk.stats.yearTitle(y)}</Link>
+          ))}
+        </p>
+      )}
 
       <section className="flex flex-col gap-3">
         <h2 className="text-xl font-semibold">{uk.stats.topGames}</h2>
