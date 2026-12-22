@@ -52,6 +52,7 @@ export type LibraryGame = Pick<Game, "id" | "title" | "rating" | "cover_path" | 
   playthroughs: Pick<Playthrough, "status" | "created_at">[];
   coverUrl: string | null;
   totalSeconds: number;
+  lastPlayedAt: string | null;
 };
 
 export const COVER_MAX_BYTES = 4 * 1024 * 1024;

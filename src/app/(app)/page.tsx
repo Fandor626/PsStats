@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Cover } from "@/features/games/Cover";
-import { listGames, type LibrarySort } from "@/features/games/queries";
+import { listGames, type LibrarySort, type LibraryStatus } from "@/features/games/queries";
 import { Stars } from "@/features/games/Stars";
 import { formatDuration } from "@/domain/time";
 import { uk } from "@/i18n/uk";
@@ -10,23 +10,31 @@ const statusColor = { in_progress: "text-accent", completed: "text-success", aba
 export default async function LibraryPage({
   searchParams,
 }: {
-  searchParams: Promise<{ q?: string; sort?: string }>;
+  searchParams: Promise<{ q?: string; sort?: string; status?: string }>;
 }) {
   const sp = await searchParams;
   const q = sp.q ?? "";
-  const sort: LibrarySort = sp.sort === "title" || sp.sort === "rating" ? sp.sort : "recent";
-  const games = await listGames(q, sort);
+  const sort: LibrarySort = sp.sort === "title" || sp.sort === "rating" || sp.sort === "played" ? sp.sort : "recent";
+  const status: LibraryStatus = sp.status === "in_progress" || sp.status === "completed" || sp.status === "abandoned" ? sp.status : "all";
+  const games = await listGames(q, sort, status);
 
   return (
     <main className="flex flex-col gap-4">
       <h1 className="text-[28px] font-bold">{uk.library.title}</h1>
 
-      <form className="flex gap-2" role="search">
+      <form className="flex flex-wrap gap-2" role="search">
         <input name="q" defaultValue={q} placeholder={uk.library.searchPlaceholder} aria-label={uk.library.searchPlaceholder} className="field" />
         <select name="sort" defaultValue={sort} aria-label={uk.library.sort} className="field w-auto">
           <option value="recent">{uk.library.sortRecent}</option>
+          <option value="played">{uk.library.sortPlayed}</option>
           <option value="title">{uk.library.sortTitle}</option>
           <option value="rating">{uk.library.sortRating}</option>
+        </select>
+        <select name="status" defaultValue={status} aria-label={uk.library.filterStatus} className="field w-auto">
+          <option value="all">{uk.library.filterAll}</option>
+          <option value="in_progress">{uk.library.status.in_progress}</option>
+          <option value="completed">{uk.library.status.completed}</option>
+          <option value="abandoned">{uk.library.status.abandoned}</option>
         </select>
         <button className="btn" type="submit">OK</button>
       </form>

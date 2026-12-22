@@ -2,7 +2,8 @@ import { notFound } from "next/navigation";
 import { requireUser } from "@/server/supabase";
 import type { Game, LibraryGame, Playthrough, Session } from "./types";
 
-export type LibrarySort = "recent" | "title" | "rating";
+export type LibrarySort = "recent" | "played" | "title" | "rating";
+export type LibraryStatus = "all" | "in_progress" | "completed" | "abandoned";
 
 async function signCovers(
   supabase: Awaited<ReturnType<typeof requireUser>>["supabase"],
@@ -18,7 +19,7 @@ async function signCovers(
   return map;
 }
 
-export async function listGames(q: string, sort: LibrarySort): Promise<LibraryGame[]> {
+export async function listGames(q: string, sort: LibrarySort, status: LibraryStatus = "all"): Promise<LibraryGame[]> {
   const { supabase } = await requireUser();
   let query = supabase
     .from("games")
@@ -35,16 +36,32 @@ export async function listGames(q: string, sort: LibrarySort): Promise<LibraryGa
   const { data, error } = await query;
   if (error) throw new Error(error.message);
 
-  const rows = (data ?? []) as Omit<LibraryGame, "coverUrl" | "totalSeconds">[];
-  const { data: totals } = await supabase.from("game_totals").select("game_id,total_seconds");
+  const rows = (data ?? []) as Omit<LibraryGame, "coverUrl" | "totalSeconds" | "lastPlayedAt">[];
+  const { data: totals } = await supabase.from("game_totals").select("game_id,total_seconds,last_played_at");
   const secs = new Map((totals ?? []).map((t) => [t.game_id as string, Number(t.total_seconds)]));
+  const last = new Map((totals ?? []).map((t) => [t.game_id as string, (t.last_played_at as string | null) ?? null]));
   const urls = await signCovers(supabase, rows.map((r) => r.cover_path));
-  return rows.map((r) => ({
+  const mapped = rows.map((r) => ({
     ...r,
     totalSeconds: secs.get(r.id) ?? 0,
+    lastPlayedAt: last.get(r.id) ?? null,
     // Власне завантажене фото має перевагу над посиланням із RAWG.
     coverUrl: (r.cover_path ? urls.get(r.cover_path) : null) ?? r.cover_url ?? null,
   }));
+
+  const filtered =
+    status === "all"
+      ? mapped
+      : mapped.filter((g) => {
+          const latest = [...g.playthroughs].sort((a, b) => b.created_at.localeCompare(a.created_at))[0];
+          return latest?.status === status;
+        });
+
+  if (sort === "played") {
+    // Спершу найсвіжіше грані; ігри без сесій — після них, за датою додавання.
+    filtered.sort((a, b) => (b.lastPlayedAt ?? "").localeCompare(a.lastPlayedAt ?? "") || b.created_at.localeCompare(a.created_at));
+  }
+  return filtered;
 }
 
 export async function getGame(id: string) {

@@ -5,6 +5,7 @@ import https from "node:https";
 import { isPrivateAddress, parsePublicUrl } from "./net";
 
 const MAX_BYTES = 1_500_000;
+const MAX_IMAGE_BYTES = 4 * 1024 * 1024;
 const MAX_REDIRECTS = 3;
 
 export class PageFetchError extends Error {}
@@ -24,7 +25,9 @@ const safeLookup = ((host: string, options: unknown, cb: unknown) => {
   });
 }) as unknown as NonNullable<http.RequestOptions["lookup"]>;
 
-function once(url: URL): Promise<{ status: number; location?: string; body: string }> {
+type Kind = "html" | "image";
+
+function once(url: URL, kind: Kind): Promise<{ status: number; location?: string; body: Buffer; type: string }> {
   return new Promise((resolve, reject) => {
     const lib = url.protocol === "https:" ? https : http;
     const req = lib.request(
@@ -33,30 +36,32 @@ function once(url: URL): Promise<{ status: number; location?: string; body: stri
         method: "GET",
         lookup: safeLookup,
         timeout: 8000,
-        headers: { "user-agent": "PsStatsBot/1.0 (personal use)", accept: "text/html", "accept-encoding": "identity" },
+        headers: { "user-agent": "PsStatsBot/1.0 (personal use)", accept: kind === "html" ? "text/html" : "image/jpeg,image/png,image/webp", "accept-encoding": "identity" },
       },
       (res) => {
         const status = res.statusCode ?? 0;
         if (status >= 300 && status < 400) {
           res.resume();
-          return resolve({ status, location: res.headers.location, body: "" });
+          return resolve({ status, location: res.headers.location, body: Buffer.alloc(0), type: "" });
         }
         const type = String(res.headers["content-type"] ?? "");
-        if (status !== 200 || !/text\/html|application\/xhtml/i.test(type)) {
+        const okType = kind === "html" ? /text\/html|application\/xhtml/i.test(type) : /^image\/(jpeg|png|webp)/i.test(type);
+        if (status !== 200 || !okType) {
           res.resume();
-          return reject(new PageFetchError("Сторінка недоступна або не HTML"));
+          return reject(new PageFetchError("Ресурс недоступний або має невірний тип"));
         }
+        const limit = kind === "html" ? MAX_BYTES : MAX_IMAGE_BYTES;
         const chunks: Buffer[] = [];
         let size = 0;
         res.on("data", (c: Buffer) => {
           size += c.length;
-          if (size > MAX_BYTES) {
+          if (size > limit) {
             req.destroy(new PageFetchError("Сторінка завелика"));
             return;
           }
           chunks.push(c);
         });
-        res.on("end", () => resolve({ status, body: Buffer.concat(chunks).toString("utf8") }));
+        res.on("end", () => resolve({ status, body: Buffer.concat(chunks), type: type.split(";")[0].trim().toLowerCase() }));
         res.on("error", reject);
       },
     );
@@ -66,11 +71,11 @@ function once(url: URL): Promise<{ status: number; location?: string; body: stri
   });
 }
 
-export async function fetchPublicPage(raw: string): Promise<{ html: string; finalUrl: string }> {
+async function fetchFollowing(raw: string, kind: Kind) {
   let url = parsePublicUrl(raw);
   if (!url) throw new PageFetchError("Недозволене посилання");
   for (let hop = 0; hop <= MAX_REDIRECTS; hop++) {
-    const res = await once(url);
+    const res = await once(url, kind);
     if (res.status >= 300 && res.status < 400) {
       if (!res.location) throw new PageFetchError("Некоректне перенаправлення");
       const next = parsePublicUrl(new URL(res.location, url).toString());
@@ -78,7 +83,18 @@ export async function fetchPublicPage(raw: string): Promise<{ html: string; fina
       url = next;
       continue;
     }
-    return { html: res.body, finalUrl: url.toString() };
+    return { res, finalUrl: url.toString() };
   }
   throw new PageFetchError("Забагато перенаправлень");
+}
+
+export async function fetchPublicPage(raw: string): Promise<{ html: string; finalUrl: string }> {
+  const { res, finalUrl } = await fetchFollowing(raw, "html");
+  return { html: res.body.toString("utf8"), finalUrl };
+}
+
+/** Завантажує зображення (jpeg/png/webp ≤ 4 МБ) із тими самими захистами від SSRF. */
+export async function fetchPublicImage(raw: string): Promise<{ bytes: Buffer; type: string }> {
+  const { res } = await fetchFollowing(raw, "image");
+  return { bytes: res.body, type: res.type };
 }
