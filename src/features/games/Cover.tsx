@@ -2,7 +2,7 @@
 export function Cover({ title, url, className = "" }: { title: string; url: string | null; className?: string }) {
   if (url) {
     // eslint-disable-next-line @next/next/no-img-element
-    return <img src={url} alt="" className={`object-cover ${className}`} />;
+    return <img src={url} alt="" width={300} height={400} loading="lazy" decoding="async" className={`object-cover ${className}`} />;
   }
   let hash = 0;
   for (const ch of title) hash = (hash * 31 + ch.charCodeAt(0)) % 360;

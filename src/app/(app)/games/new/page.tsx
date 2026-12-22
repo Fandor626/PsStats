@@ -1,11 +1,13 @@
-import Link from "next/link";
+import { BackLink } from "@/components/BackLink";
 import { uk } from "@/i18n/uk";
 import { NewGameForm } from "./NewGameForm";
+
+export const metadata = { title: uk.newGame.title };
 
 export default function NewGamePage() {
   return (
     <main className="flex flex-col gap-4">
-      <Link href="/" className="text-accent">← {uk.game.back}</Link>
+      <BackLink fallback="/">{uk.game.back}</BackLink>
       <h1 className="text-[28px] font-bold">{uk.newGame.title}</h1>
       <NewGameForm />
     </main>

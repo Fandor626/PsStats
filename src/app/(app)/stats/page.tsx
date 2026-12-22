@@ -8,6 +8,8 @@ import { getOverallStats } from "@/features/stats/queries";
 import { uk } from "@/i18n/uk";
 import { DiffText, monthLabel } from "./diff-text";
 
+export const metadata = { title: uk.stats.title };
+
 export default async function StatsPage() {
   const [s, x] = await Promise.all([getOverallStats(), getExtraStats()]);
   if (s.gamesCount === 0 || s.sessionsCount === 0) {

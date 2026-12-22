@@ -7,6 +7,8 @@ import { isTheme, THEME_COOKIE } from "@/features/settings/theme";
 import { GoalForm } from "./GoalForm";
 import { ThemeSwitcher } from "./ThemeSwitcher";
 
+export const metadata = { title: uk.settings.title };
+
 export default async function SettingsPage() {
   const { supabase } = await requireUser();
   const { data } = await supabase

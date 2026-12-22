@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { BackLink } from "@/components/BackLink";
 import { Cover } from "@/features/games/Cover";
 import { getActiveTimer, getGame } from "@/features/games/queries";
 import { effectivePrimary } from "@/domain/primary";
@@ -9,6 +10,12 @@ import { GameMetaControls } from "./GameMetaControls";
 import { RatingControl } from "./RatingControl";
 import { ReviewForm } from "./ReviewForm";
 import { SessionsPanel } from "./SessionsPanel";
+
+export async function generateMetadata({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  const { game } = await getGame(id);
+  return { title: game.title };
+}
 
 export default async function GamePage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ add?: string }> }) {
   const { id } = await params;
@@ -22,7 +29,7 @@ export default async function GamePage({ params, searchParams }: { params: Promi
 
   return (
     <main className="flex flex-col gap-6">
-      <Link href="/" className="text-accent">← {uk.game.back}</Link>
+      <BackLink fallback="/">{uk.game.back}</BackLink>
 
       <header className="flex gap-4">
         <div className="flex shrink-0 flex-col gap-2">

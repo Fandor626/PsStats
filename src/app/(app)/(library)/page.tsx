@@ -15,6 +15,8 @@ function pickPlaythrough(list: { id: string; status: string; created_at: string 
 
 const statusColor = { in_progress: "text-accent", completed: "text-success", abandoned: "text-muted" } as const;
 
+export const metadata = { title: uk.library.title };
+
 export default async function LibraryPage({
   searchParams,
 }: {

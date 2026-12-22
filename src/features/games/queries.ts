@@ -69,7 +69,7 @@ export async function listGames(q: string, sort: LibrarySort, status: LibrarySta
   return filtered;
 }
 
-export async function getGame(id: string) {
+export const getGame = cache(async (id: string) => {
   const { supabase } = await requireUser();
   // Етап 1: незалежні запити паралельно (раніше — 6 послідовних звернень до бази).
   const [{ data: game }, { data: playthroughs }, { data: ptTotals }, { data: gTotal }] = await Promise.all([
@@ -96,7 +96,7 @@ export async function getGame(id: string) {
     playthroughs: (playthroughs ?? []) as Playthrough[],
     coverUrl: (game.cover_path ? urls.get(game.cover_path) : null) ?? game.cover_url ?? null,
   };
-}
+});
 
 export async function getPlaythrough(gameId: string, ptId: string) {
   const { supabase } = await requireUser();

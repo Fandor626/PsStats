@@ -58,12 +58,13 @@ export function TimerHost({ timer }: { timer: TimerInfo | null }) {
             {!asking && !confirmCancel && (
               <>
                 <button className="btn btn-primary min-h-11" disabled={pending} onClick={() => setAsking(true)}>{uk.timer.stop}</button>
-                <button className="btn min-h-11" disabled={pending} onClick={() => setConfirmCancel(true)} aria-label={uk.timer.cancel}>✕</button>
+                <button className="btn min-h-11" disabled={pending} onClick={() => setConfirmCancel(true)} aria-label={uk.timer.cancel} title={uk.timer.cancel}>✕</button>
               </>
             )}
             {asking && (
               <form
                 className="flex w-full flex-wrap gap-2"
+                onKeyDown={(e) => { if (e.key === "Escape") setAsking(false); }}
                 onSubmit={(e) => {
                   e.preventDefault();
                   start(async () => {

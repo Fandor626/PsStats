@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useRef, useState, useTransition } from "react";
+import { useDialog } from "@/components/useDialog";
 import { dateToLocal, localToDate, resolveSession, type Field } from "@/domain/time";
 import { isNetworkError } from "@/domain/queue";
 import { createSession, updateSession } from "@/features/sessions/actions";
@@ -30,6 +31,16 @@ export function SessionSheet(props: {
   const [comment, setComment] = useState(initial?.comment ?? "");
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
+  const [dirty, setDirty] = useState(false);
+  const [confirmClose, setConfirmClose] = useState(false);
+  const formRef = useRef<HTMLFormElement>(null);
+  // Escape/клік по тлу: якщо є незбережені зміни — спершу питаємо, щоб не втратити введене.
+  const requestClose = useRef(() => {});
+  requestClose.current = () => {
+    if (dirty && !confirmClose) setConfirmClose(true);
+    else props.onClose();
+  };
+  useDialog(formRef, () => requestClose.current());
   // Один clientId на відкриту форму: повторна відправка (також із черги) не створить дубль.
   const [clientId] = useState(() => crypto.randomUUID());
 
@@ -45,6 +56,7 @@ export function SessionSheet(props: {
   const computed: Field = (["start", "end", "duration"] as Field[]).find((f) => !given.includes(f))!;
 
   function edit(field: Field, patch: { start?: string; end?: string; dur?: number }) {
+    setDirty(true);
     setStart(patch.start ?? shown.start);
     setEnd(patch.end ?? shown.end);
     setDur(patch.dur ?? shown.dur);
@@ -81,8 +93,10 @@ export function SessionSheet(props: {
   }
 
   return (
-    <div className="fixed inset-0 z-30 flex items-end bg-black/60" onClick={props.onClose}>
+    <div className="fixed inset-0 z-30 flex items-end bg-black/60" onClick={() => requestClose.current()}>
       <form
+        ref={formRef}
+        onChange={() => setDirty(true)}
         role="dialog"
         aria-modal="true"
         aria-label={initial ? uk.session.editTitle : uk.session.addTitle}
@@ -133,9 +147,17 @@ export function SessionSheet(props: {
         {res.ok && res.warnLong && <p role="status" className="text-warn">{uk.session.longWarning}</p>}
         {error && <p role="alert" className="text-danger">{error}</p>}
 
+        {confirmClose && (
+          <div role="alertdialog" aria-label={uk.session.discardTitle} className="flex flex-wrap items-center gap-2 rounded-card border border-warn/50 bg-surface-2 p-3">
+            <span className="flex-1 text-warn">{uk.session.discardTitle}</span>
+            <button type="button" className="btn bg-danger-strong text-white" onClick={props.onClose}>{uk.session.discard}</button>
+            <button type="button" className="btn" data-autofocus onClick={() => setConfirmClose(false)}>{uk.session.keepEditing}</button>
+          </div>
+        )}
+
         <div className="flex gap-2">
           <button className="btn btn-primary flex-1" disabled={pending || !res.ok}>{pending ? uk.session.saving : uk.session.save}</button>
-          <button type="button" className="btn" onClick={props.onClose}>{uk.session.cancel}</button>
+          <button type="button" className="btn" onClick={() => requestClose.current()}>{uk.session.cancel}</button>
         </div>
         {initial && props.onDelete && (
           <button type="button" className="btn text-danger" onClick={() => props.onDelete?.(initial.id)}>{uk.session.delete}</button>

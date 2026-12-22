@@ -5,6 +5,7 @@ import { ThemeSync } from "@/components/ThemeSync";
 import { THEME_COOKIE } from "@/features/settings/theme";
 import { TimerHost } from "@/components/TimerHost";
 import { getActiveTimer } from "@/features/games/queries";
+import { uk } from "@/i18n/uk";
 import { requireUser } from "@/server/supabase";
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
