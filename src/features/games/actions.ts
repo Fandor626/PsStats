@@ -7,7 +7,7 @@ import { z } from "zod";
 import { uk } from "@/i18n/uk";
 import { fetchPublicImage } from "@/server/metadata/fetch-page";
 import { createClient, requireUser } from "@/server/supabase";
-import { COVER_MAX_BYTES, COVER_TYPES, type FieldSource, type Prefill } from "./types";
+import { COVER_MAX_BYTES, COVER_TYPES, type FieldSource, type Prefill, type Shelf } from "./types";
 
 export type FormState = { error?: string } | undefined;
 
@@ -64,6 +64,8 @@ const gameSchema = z.object({
   storyHours: z.number().min(0).max(999).nullable(),
 });
 
+const shelfOf = (v: FormDataEntryValue | null): Shelf => (v === "backlog" || v === "wishlist" ? v : "library");
+
 const blank = (v: string | undefined) => (v && v.length > 0 ? v : null);
 
 const prefillSchema = z.object({
@@ -77,6 +79,10 @@ const prefillSchema = z.object({
   storyHours: z.string().max(10),
   storyHoursSource: z.enum(["ai_estimate"]).nullable(),
   rawgPlaytime: z.number().nullable(),
+  rawgId: z.number().int().positive().nullable(),
+  releasedYear: z.number().int().min(1950).max(2100).nullable(),
+  genres: z.array(z.string().max(60)).max(20),
+  platforms: z.array(z.string().max(60)).max(20),
   aiStatus: z.enum(["ok", "cached", "unavailable", "limit", "disabled"]).nullable(),
 });
 
@@ -181,6 +187,11 @@ export async function createGame(_prev: FormState, fd: FormData): Promise<FormSt
       story_hours: d.storyHours,
       cover_url: prefill?.coverUrl ?? null,
       source_url: prefill?.sourceUrl ?? null,
+      rawg_id: prefill?.rawgId ?? null,
+      released_year: prefill?.releasedYear ?? null,
+      genres: prefill?.genres ?? [],
+      platforms: prefill?.platforms ?? [],
+      shelf: shelfOf(fd.get("shelf")),
       metadata_source: prefill?.source ?? "manual",
       field_sources: sources,
       manual_edit_count: edits,
@@ -345,4 +356,13 @@ export async function deleteGame(gameId: string): Promise<FormState> {
   revalidatePath("/");
   revalidatePath("/stats");
   redirect("/");
+}
+
+export async function setShelf(gameId: string, shelf: string): Promise<FormState> {
+  if (!idSchema.safeParse(gameId).success || !["library", "backlog", "wishlist"].includes(shelf)) return { error: uk.game.saveFailed };
+  const { supabase } = await requireUser();
+  const { error } = await supabase.from("games").update({ shelf }).eq("id", gameId);
+  if (error) return { error: uk.game.saveFailed };
+  revalidatePath("/");
+  revalidatePath(`/games/${gameId}`);
 }

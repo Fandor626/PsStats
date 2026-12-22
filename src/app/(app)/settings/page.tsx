@@ -2,6 +2,7 @@ import { signOut } from "@/features/games/actions";
 import { uk } from "@/i18n/uk";
 import { formatLocal } from "@/domain/time";
 import { requireUser } from "@/server/supabase";
+import { GoalForm } from "./GoalForm";
 
 export default async function SettingsPage() {
   const { supabase } = await requireUser();
@@ -11,6 +12,7 @@ export default async function SettingsPage() {
     .order("created_at", { ascending: false })
     .limit(1)
     .maybeSingle();
+  const { data: settings } = await supabase.from("settings").select("monthly_goal_hours").maybeSingle();
   const ageDays = data ? (Date.now() - Date.parse(data.created_at)) / 86400000 : null;
   const counts = (data?.counts ?? {}) as Record<string, number>;
 
@@ -29,6 +31,10 @@ export default async function SettingsPage() {
         ) : (
           <p className="text-warn">{uk.settings.backupNone}</p>
         )}
+      </section>
+
+      <section className="rounded-card bg-surface p-4">
+        <GoalForm initial={settings?.monthly_goal_hours != null ? String(settings.monthly_goal_hours) : ""} />
       </section>
 
       <form action={signOut}>
