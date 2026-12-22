@@ -20,10 +20,12 @@ export async function proxy(request: NextRequest) {
     },
   );
 
-  const { data } = await supabase.auth.getUser();
+  // getClaims: локальна перевірка JWT (оновлює сесію за потреби), без мережевого запиту на кожну навігацію.
+  const { data } = await supabase.auth.getClaims();
+  const user = data?.claims?.sub ? data.claims : null;
   const path = request.nextUrl.pathname;
 
-  if (!data.user && path !== "/login") {
+  if (!user && path !== "/login") {
     if (path.startsWith("/api/")) {
       return NextResponse.json(
         { error: { code: "unauthorized", message: "Потрібен вхід." } },
@@ -32,7 +34,7 @@ export async function proxy(request: NextRequest) {
     }
     return NextResponse.redirect(new URL("/login", request.url));
   }
-  if (data.user && path === "/login") {
+  if (user && path === "/login") {
     return NextResponse.redirect(new URL("/", request.url));
   }
   return response;

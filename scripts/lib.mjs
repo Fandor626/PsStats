@@ -2,7 +2,9 @@
 // Ключ service-role використовується ЛИШЕ тут і в GitHub Actions (AD-4, AD-7), не в застосунку.
 
 // Порядок важливий: батьківські таблиці раніше за дочірні.
-export const TABLES = ["games", "playthroughs", "sessions", "ai_estimates"];
+export const TABLES = ["games", "playthroughs", "sessions", "ai_estimates", "settings"];
+// Порядок сторінок для таблиць без created_at/id.
+const ORDER = { ai_estimates: "created_at.asc,key.asc", settings: "user_id.asc" };
 // Згенеровані колонки не можна вставляти.
 export const GENERATED = { sessions: ["duration_seconds"] };
 const PAGE = 1000;
@@ -14,7 +16,7 @@ export function headers(key, extra = {}) {
 export async function fetchAll(baseUrl, key, table, fetchImpl = fetch) {
   const rows = [];
   for (let from = 0; ; from += PAGE) {
-    const order = table === "ai_estimates" ? "created_at.asc,key.asc" : "created_at.asc,id.asc";
+    const order = ORDER[table] ?? "created_at.asc,id.asc";
     const res = await fetchImpl(`${baseUrl}/rest/v1/${table}?select=*&order=${order}`, {
       headers: headers(key, { range: `${from}-${from + PAGE - 1}`, "range-unit": "items" }),
     });

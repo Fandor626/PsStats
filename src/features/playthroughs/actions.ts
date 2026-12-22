@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { uk } from "@/i18n/uk";
+import { isPlatform } from "@/features/games/types";
 import { requireUser } from "@/server/supabase";
 
 export type PtResult = { error: string } | { ok: true; playthroughId?: string };
@@ -23,7 +24,13 @@ export async function createPlaythrough(gameId: string): Promise<PtResult> {
   const { supabase } = await requireUser();
   const { data: game } = await supabase.from("games").select("id").eq("id", gameId).maybeSingle();
   if (!game) return fail;
-  const { data, error } = await supabase.from("playthroughs").insert({ game_id: gameId, status: "in_progress" }).select("id").single();
+  // Нове проходження успадковує платформу попереднього (її можна змінити на екрані проходження).
+  const { data: last } = await supabase.from("playthroughs").select("platform").eq("game_id", gameId).order("created_at", { ascending: false }).limit(1).maybeSingle();
+  const { data, error } = await supabase
+    .from("playthroughs")
+    .insert({ game_id: gameId, status: "in_progress", platform: last?.platform ?? "ps4" })
+    .select("id")
+    .single();
   if (error || !data) return fail;
   refresh(gameId);
   return { ok: true, playthroughId: data.id };
@@ -34,7 +41,7 @@ export async function setPlaythroughStatus(playthroughId: string, next: string):
   const s = status.safeParse(next);
   if (!id.safeParse(playthroughId).success || !s.success) return fail;
   const { supabase } = await requireUser();
-  const { data, error } = await supabase.from("playthroughs").update({ status: s.data }).eq("id", playthroughId).select("game_id").maybeSingle();
+  const { data, error } = await supabase.from("playthroughs").update({ status: s.data, completed_at: s.data === "completed" ? new Date().toISOString() : null }).eq("id", playthroughId).select("game_id").maybeSingle();
   if (error || !data) return fail;
   refresh(data.game_id, playthroughId);
   return { ok: true };
@@ -95,6 +102,16 @@ export async function deletePlaythrough(playthroughId: string): Promise<PtResult
   const { error } = await supabase.from("playthroughs").delete().eq("id", playthroughId);
   if (error) return fail;
   refresh(pt.game_id);
+  revalidatePath("/stats");
+  return { ok: true };
+}
+
+export async function setPlaythroughPlatform(playthroughId: string, platform: string): Promise<PtResult> {
+  if (!id.safeParse(playthroughId).success || !isPlatform(platform)) return fail;
+  const { supabase } = await requireUser();
+  const { data, error } = await supabase.from("playthroughs").update({ platform }).eq("id", playthroughId).select("game_id").maybeSingle();
+  if (error || !data) return fail;
+  refresh(data.game_id, playthroughId);
   revalidatePath("/stats");
   return { ok: true };
 }

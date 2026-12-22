@@ -7,7 +7,7 @@ import { z } from "zod";
 import { uk } from "@/i18n/uk";
 import { fetchPublicImage } from "@/server/metadata/fetch-page";
 import { createClient, requireUser } from "@/server/supabase";
-import { COVER_MAX_BYTES, COVER_TYPES, type FieldSource, type Prefill } from "./types";
+import { COVER_MAX_BYTES, COVER_TYPES, isPlatform, type FieldSource, type Prefill, type Shelf } from "./types";
 
 export type FormState = { error?: string } | undefined;
 
@@ -64,6 +64,16 @@ const gameSchema = z.object({
   storyHours: z.number().min(0).max(999).nullable(),
 });
 
+const shelfOf = (v: FormDataEntryValue | null): Shelf => (v === "backlog" || v === "wishlist" ? v : "library");
+
+/** Ціна в гривнях: порожньо → null; некоректне → "invalid". */
+function parsePrice(raw: FormDataEntryValue | null): number | null | "invalid" {
+  const t = String(raw ?? "").trim().replace(",", ".");
+  if (t === "") return null;
+  const n = Number(t);
+  return Number.isFinite(n) && n >= 0 && n <= 99999 ? Math.round(n * 100) / 100 : "invalid";
+}
+
 const blank = (v: string | undefined) => (v && v.length > 0 ? v : null);
 
 const prefillSchema = z.object({
@@ -77,6 +87,10 @@ const prefillSchema = z.object({
   storyHours: z.string().max(10),
   storyHoursSource: z.enum(["ai_estimate"]).nullable(),
   rawgPlaytime: z.number().nullable(),
+  rawgId: z.number().int().positive().nullable(),
+  releasedYear: z.number().int().min(1950).max(2100).nullable(),
+  genres: z.array(z.string().max(60)).max(20),
+  platforms: z.array(z.string().max(60)).max(20),
   aiStatus: z.enum(["ok", "cached", "unavailable", "limit", "disabled"]).nullable(),
 });
 
@@ -155,6 +169,8 @@ export async function createGame(_prev: FormState, fd: FormData): Promise<FormSt
 
   const cover = validCover(fd.get("cover"));
   if (cover === "invalid") return { error: uk.newGame.photoInvalid };
+  const price = parsePrice(fd.get("price"));
+  if (price === "invalid") return { error: uk.price.invalid };
 
   const { supabase, user } = await requireUser();
   const d = parsed.data;
@@ -181,6 +197,12 @@ export async function createGame(_prev: FormState, fd: FormData): Promise<FormSt
       story_hours: d.storyHours,
       cover_url: prefill?.coverUrl ?? null,
       source_url: prefill?.sourceUrl ?? null,
+      rawg_id: prefill?.rawgId ?? null,
+      released_year: prefill?.releasedYear ?? null,
+      genres: prefill?.genres ?? [],
+      platforms: prefill?.platforms ?? [],
+      shelf: shelfOf(fd.get("shelf")),
+      price_uah: price,
       metadata_source: prefill?.source ?? "manual",
       field_sources: sources,
       manual_edit_count: edits,
@@ -192,7 +214,7 @@ export async function createGame(_prev: FormState, fd: FormData): Promise<FormSt
   // Нова гра створюється з одним порожнім проходженням «У процесі» (межі історії 1.1).
   const { error: ptError } = await supabase
     .from("playthroughs")
-    .insert({ game_id: game.id, status: "in_progress" });
+    .insert({ game_id: game.id, status: "in_progress", platform: isPlatform(fd.get("platform")) ? fd.get("platform") : "ps4" });
   if (ptError) {
     await supabase.from("games").delete().eq("id", game.id);
     return { error: uk.newGame.failed };
@@ -299,6 +321,9 @@ export async function updateGame(gameId: string, _prev: FormState, fd: FormData)
   }
   const d = parsed.data;
 
+  const price = parsePrice(fd.get("price"));
+  if (price === "invalid") return { error: uk.price.invalid };
+
   const { supabase } = await requireUser();
   const { data: old } = await supabase.from("games").select("*").eq("id", gameId).maybeSingle();
   if (!old) return { error: uk.game.saveFailed };
@@ -324,7 +349,7 @@ export async function updateGame(gameId: string, _prev: FormState, fd: FormData)
 
   const { error } = await supabase
     .from("games")
-    .update({ ...next, field_sources: sources, manual_edit_count: (old.manual_edit_count ?? 0) + changed })
+    .update({ ...next, price_uah: price, field_sources: sources, manual_edit_count: (old.manual_edit_count ?? 0) + changed })
     .eq("id", gameId);
   if (error) return { error: uk.game.saveFailed };
 
@@ -345,4 +370,13 @@ export async function deleteGame(gameId: string): Promise<FormState> {
   revalidatePath("/");
   revalidatePath("/stats");
   redirect("/");
+}
+
+export async function setShelf(gameId: string, shelf: string): Promise<FormState> {
+  if (!idSchema.safeParse(gameId).success || !["library", "backlog", "wishlist"].includes(shelf)) return { error: uk.game.saveFailed };
+  const { supabase } = await requireUser();
+  const { error } = await supabase.from("games").update({ shelf }).eq("id", gameId);
+  if (error) return { error: uk.game.saveFailed };
+  revalidatePath("/");
+  revalidatePath(`/games/${gameId}`);
 }
