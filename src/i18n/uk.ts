@@ -277,7 +277,7 @@ export const uk = {
     completionOf: (done: number, all: number) => `${done} з ${all} проходжень`,
     yearTitle: (y: number) => `Підсумок ${y} року`,
     yearLink: "Підсумок року",
-    topGames: "Топ ігор року",
+    yearTopGames: "Топ ігор року",
     bestMonth: "Найактивніший місяць",
     completedInYear: "Пройдено за рік",
     gamesPlayed: "Ігор із сесіями",
