@@ -38,7 +38,7 @@ export default async function YearPage({ params }: { params: Promise<{ year: str
           )}
 
           <section className="flex flex-col gap-3">
-            <h2 className="text-xl font-semibold">{uk.stats.topGames}</h2>
+            <h2 className="text-xl font-semibold">{uk.stats.yearTopGames}</h2>
             <ul className="flex flex-col gap-2">
               {y.top.map((t) => (
                 <li key={t.id}>

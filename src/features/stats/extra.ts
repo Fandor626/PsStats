@@ -6,7 +6,7 @@ const num = (v: unknown) => Number(v ?? 0);
 export async function getExtraStats() {
   const { supabase } = await requireUser();
   const month = dateToLocal(new Date()).slice(0, 7);
-  const [daily, streaks, weekdays, hours, genres, completion, settings, monthly, years] = await Promise.all([
+  const [daily, streaks, weekdays, hours, genres, completion, settings, monthly, years, platforms, costs, titles] = await Promise.all([
     supabase.from("daily_totals").select("day,total_seconds").order("day", { ascending: false }).limit(400),
     supabase.from("day_streaks").select("longest_days,current_days").maybeSingle(),
     supabase.from("weekday_totals").select("weekday,total_seconds,sessions_count"),
@@ -16,7 +16,18 @@ export async function getExtraStats() {
     supabase.from("settings").select("monthly_goal_hours").maybeSingle(),
     supabase.from("monthly_totals").select("total_seconds").eq("month", month).maybeSingle(),
     supabase.from("yearly_summary").select("year").order("year", { ascending: false }),
+    supabase.from("platform_totals").select("platform,total_seconds,games_count").order("total_seconds", { ascending: false }),
+    supabase.from("game_costs").select("game_id,price_uah,cost_per_hour_uah").not("price_uah", "is", null),
+    supabase.from("games").select("id,title"),
   ]);
+
+  const titleOf = new Map((titles.data ?? []).map((t) => [t.id as string, t.title as string]));
+  const costRows = costs.data ?? [];
+  const spentUah = costRows.reduce((a, c) => a + num(c.price_uah), 0);
+  const costRanking = costRows
+    .filter((c) => c.cost_per_hour_uah !== null)
+    .map((c) => ({ gameId: c.game_id as string, title: titleOf.get(c.game_id as string) ?? "", perHour: num(c.cost_per_hour_uah) }))
+    .sort((a, b) => a.perHour - b.perHour);
 
   const byWeekday = Array.from({ length: 7 }, (_, i) => ({ weekday: i + 1, seconds: 0 }));
   (weekdays.data ?? []).forEach((w) => (byWeekday[num(w.weekday) - 1].seconds = num(w.total_seconds)));
@@ -36,6 +47,10 @@ export async function getExtraStats() {
     goalHours: settings.data?.monthly_goal_hours === null || settings.data === null ? null : Number(settings.data?.monthly_goal_hours),
     monthSeconds: num(monthly.data?.total_seconds),
     years: (years.data ?? []).map((y) => num(y.year)),
+    platforms: (platforms.data ?? []).filter((p) => num(p.total_seconds) > 0).map((p) => ({ platform: p.platform as string, seconds: num(p.total_seconds), games: num(p.games_count) })),
+    spentUah,
+    pricedGames: costRows.length,
+    costRanking,
   };
 }
 
