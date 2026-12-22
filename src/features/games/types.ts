@@ -17,10 +17,15 @@ export type Game = {
   genres: string[];
   platforms: string[];
   shelf: Shelf;
+  price_uah: number | null;
   field_sources: Record<string, FieldSource>;
   source_url: string | null;
   created_at: string;
 };
+
+export type Platform = "ps4" | "ps5" | "pc" | "switch" | "xbox" | "other";
+export const PLATFORMS: Platform[] = ["ps4", "ps5", "pc", "switch", "xbox", "other"];
+export const isPlatform = (v: unknown): v is Platform => typeof v === "string" && (PLATFORMS as string[]).includes(v);
 
 export type Shelf = "library" | "backlog" | "wishlist";
 export const SHELVES: Shelf[] = ["library", "backlog", "wishlist"];
@@ -58,6 +63,7 @@ export type Playthrough = {
   name: string | null;
   status: PlaythroughStatus;
   note: string | null;
+  platform: Platform;
   created_at: string;
 };
 

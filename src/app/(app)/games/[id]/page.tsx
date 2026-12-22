@@ -41,6 +41,12 @@ export default async function GamePage({ params, searchParams }: { params: Promi
         <Tile label={uk.game.hoursTotal} value={formatDuration(totalSeconds)} />
         <Tile label={uk.game.primary} value={primary ? formatDuration(primary.totalSeconds) : uk.game.noValue} />
         <Tile label={uk.game.storyTime} value={game.story_hours != null ? `${game.story_hours} ${uk.library.hours}` : uk.game.noValue} />
+        {game.price_uah != null && (
+          <Tile
+            label={uk.price.perHour}
+            value={totalSeconds >= 600 ? `${(Number(game.price_uah) / (totalSeconds / 3600)).toLocaleString("uk-UA", { maximumFractionDigits: 2 })} ${uk.price.perHourShort}` : uk.price.notEnough}
+          />
+        )}
       </section>
       {game.field_sources?.story_hours === "ai_estimate" && (
         <p className="-mt-4 text-sm text-warn">{uk.newGame.aiEstimate}</p>
