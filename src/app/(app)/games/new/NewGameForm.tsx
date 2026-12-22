@@ -2,11 +2,10 @@
 
 import { useActionState, useEffect, useRef, useState, useTransition } from "react";
 import { createGame } from "@/features/games/actions";
-import { importFromUrl, loadRawgGame, searchGames } from "@/features/games/metadata-actions";
+import { importFromUrl, loadGame, searchGames, type GameHit } from "@/features/games/metadata-actions";
 import { Cover } from "@/features/games/Cover";
 import { resizeImage } from "@/features/games/image";
 import { emptyPrefill, type Prefill } from "@/features/games/types";
-import type { RawgHit } from "@/server/metadata/rawg";
 import { uk } from "@/i18n/uk";
 
 type Step = "search" | "results" | "review";
@@ -14,7 +13,7 @@ type Step = "search" | "results" | "review";
 export function NewGameForm() {
   const [step, setStep] = useState<Step>("search");
   const [prefill, setPrefill] = useState<Prefill>(emptyPrefill);
-  const [hits, setHits] = useState<RawgHit[]>([]);
+  const [hits, setHits] = useState<GameHit[]>([]);
   const [query, setQuery] = useState("");
   const [url, setUrl] = useState("");
   const [message, setMessage] = useState<string | null>(null);
@@ -60,13 +59,13 @@ export function NewGameForm() {
           {hits.length > 0 && <h2 className="text-xl font-semibold">{uk.newGame.results}</h2>}
           <ul className="flex flex-col gap-2">
             {hits.map((h) => (
-              <li key={h.id}>
+              <li key={h.ref}>
                 <button
                   type="button"
                   disabled={busy}
                   onClick={() =>
                     startBusy(async () => {
-                      const res = await loadRawgGame(h.id);
+                      const res = await loadGame(h.ref);
                       if ("error" in res) return setMessage(res.error);
                       toReview(res.prefill);
                     })
@@ -77,7 +76,7 @@ export function NewGameForm() {
                   <span className="min-w-0">
                     <span className="block font-semibold">{h.name}</span>
                     <span className="block text-sm text-muted">
-                      {[h.year, h.platforms.join(", ")].filter(Boolean).join(" · ")}
+                      {[h.year, h.platforms.join(", "), h.source === "steam" ? "Steam" : null].filter(Boolean).filter((v, i, a) => a.indexOf(v) === i).join(" · ")}
                     </span>
                   </span>
                 </button>
