@@ -43,7 +43,10 @@ export async function searchSteam(query: string): Promise<SteamHit[]> {
   url.searchParams.set("l", "ukrainian");
   url.searchParams.set("cc", "ua");
   const data = searchSchema.parse(await getJson(url));
-  return data.items.slice(0, 8).map((i) => ({
+  return data.items
+    .filter((i) => !/soundtrack|artbook|art book|\bdlc\b|demo$/i.test(i.name))
+    .slice(0, 8)
+    .map((i) => ({
     id: i.id,
     name: i.name,
     year: null,
