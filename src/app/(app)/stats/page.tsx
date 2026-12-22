@@ -97,6 +97,40 @@ export default async function StatsPage() {
         </section>
       )}
 
+      {x.platforms.length > 1 && (
+        <section className="flex flex-col gap-3">
+          <h2 className="text-xl font-semibold">{uk.platform.byPlatform}</h2>
+          <ul className="flex flex-col gap-2">
+            {x.platforms.map((p) => (
+              <li key={p.platform} className="flex flex-col gap-1">
+                <span className="flex justify-between"><span>{uk.platform[p.platform as keyof typeof uk.platform] as string}</span><span className="num text-muted">{formatDuration(p.seconds)}</span></span>
+                <Bar value={p.seconds} max={Math.max(...x.platforms.map((q) => q.seconds), 1)} className="bg-accent" />
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {x.pricedGames > 0 && (
+        <section className="flex flex-col gap-3">
+          <h2 className="text-xl font-semibold">{uk.price.spent}</h2>
+          <p className="num text-2xl font-semibold">{Math.round(x.spentUah).toLocaleString("uk-UA")} ₴</p>
+          {x.costRanking.length > 0 && (
+            <>
+              <h3 className="text-muted">{uk.price.ranking}</h3>
+              <ul className="flex flex-col gap-1">
+                {x.costRanking.slice(0, 10).map((c) => (
+                  <li key={c.gameId} className="flex justify-between">
+                    <Link href={`/games/${c.gameId}`} className="text-accent">{c.title}</Link>
+                    <span className="num text-muted">{c.perHour.toLocaleString("uk-UA")} {uk.price.perHourShort}</span>
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
+        </section>
+      )}
+
       {x.years.length > 0 && (
         <p>
           {x.years.map((y) => (

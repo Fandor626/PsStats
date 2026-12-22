@@ -8,9 +8,7 @@ import { PlaythroughControls } from "./PlaythroughControls";
 
 export default async function PlaythroughPage({ params }: { params: Promise<{ id: string; pid: string }> }) {
   const { id, pid } = await params;
-  const { game, playthrough, index, sessions, stats } = await getPlaythrough(id, pid);
-  const full = await getGame(id);
-  const timer = await getActiveTimer();
+  const [{ game, playthrough, index, sessions, stats }, full, timer] = await Promise.all([getPlaythrough(id, pid), getGame(id), getActiveTimer()]);
   const primary = effectivePrimary(
     full.playthroughs.map((p) => ({ id: p.id, status: p.status, totalSeconds: full.playthroughSeconds[p.id] ?? 0, createdAt: p.created_at })),
     full.primaryExplicitId,
@@ -47,6 +45,7 @@ export default async function PlaythroughPage({ params }: { params: Promise<{ id
         effectivePrimary={primary?.id === playthrough.id}
         note={playthrough.note ?? ""}
         name={playthrough.name ?? ""}
+        platform={playthrough.platform}
       />
 
       <SessionsPanel
