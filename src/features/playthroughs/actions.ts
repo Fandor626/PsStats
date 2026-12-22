@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
+import { dateToLocal, localToDate } from "@/domain/time";
 import { uk } from "@/i18n/uk";
 import { isPlatform } from "@/features/games/types";
 import { requireUser } from "@/server/supabase";
@@ -110,6 +111,26 @@ export async function setPlaythroughPlatform(playthroughId: string, platform: st
   if (!id.safeParse(playthroughId).success || !isPlatform(platform)) return fail;
   const { supabase } = await requireUser();
   const { data, error } = await supabase.from("playthroughs").update({ platform }).eq("id", playthroughId).select("game_id").maybeSingle();
+  if (error || !data) return fail;
+  refresh(data.game_id, playthroughId);
+  revalidatePath("/stats");
+  return { ok: true };
+}
+
+/** N1: дата завершення (день за Києвом) для вже завершеного проходження. Не може бути в майбутньому. */
+export async function setCompletedDate(playthroughId: string, day: string): Promise<PtResult> {
+  if (!id.safeParse(playthroughId).success || !/^\d{4}-\d{2}-\d{2}$/.test(day)) return fail;
+  const when = localToDate(`${day}T12:00`);
+  if (!when) return fail;
+  if (day > dateToLocal(new Date()).slice(0, 10)) return { error: uk.playthrough.dateFuture };
+  const { supabase } = await requireUser();
+  const { data, error } = await supabase
+    .from("playthroughs")
+    .update({ completed_at: when.toISOString() })
+    .eq("id", playthroughId)
+    .eq("status", "completed")
+    .select("game_id")
+    .maybeSingle();
   if (error || !data) return fail;
   refresh(data.game_id, playthroughId);
   revalidatePath("/stats");

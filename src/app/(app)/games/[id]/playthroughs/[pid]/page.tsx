@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { effectivePrimary } from "@/domain/primary";
-import { formatDuration, formatLocal } from "@/domain/time";
+import { dateToLocal, formatDuration, formatLocal } from "@/domain/time";
 import { getActiveTimer, getGame, getPlaythrough } from "@/features/games/queries";
 import { uk } from "@/i18n/uk";
 import { SessionsPanel } from "../../SessionsPanel";
@@ -37,7 +37,7 @@ export default async function PlaythroughPage({ params }: { params: Promise<{ id
       </section>
 
       <PlaythroughControls
-        key={`${playthrough.status}-${full.primaryExplicitId ?? ""}`}
+        key={`${playthrough.status}-${playthrough.completed_at ?? ""}-${full.primaryExplicitId ?? ""}`}
         gameId={game.id}
         playthroughId={playthrough.id}
         status={playthrough.status}
@@ -46,6 +46,8 @@ export default async function PlaythroughPage({ params }: { params: Promise<{ id
         note={playthrough.note ?? ""}
         name={playthrough.name ?? ""}
         platform={playthrough.platform}
+        completedDay={playthrough.completed_at ? dateToLocal(new Date(playthrough.completed_at)).slice(0, 10) : null}
+        today={dateToLocal(new Date()).slice(0, 10)}
       />
 
       <SessionsPanel

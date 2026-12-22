@@ -186,6 +186,10 @@ export const uk = {
     backlog: "Беклог",
     wishlist: "Хочу",
     filterAll: "Усі полиці",
+    wishTotal: (n: number, sum: number, unpriced: number) =>
+      `Бажане: ${n} ${n === 1 ? "гра" : "ігор"}, разом ≈ ${Math.round(sum).toLocaleString("uk-UA")} грн${unpriced > 0 ? ` (ще ${unpriced} без ціни)` : ""}`,
+    bought: "Купив: у бібліотеку",
+    boughtDone: "Гру перенесено до бібліотеки.",
   },
   next: {
     title: "Що зіграти далі",
@@ -235,6 +239,9 @@ export const uk = {
     sent: "Офлайн-записи відправлено.",
   },
   playthrough: {
+    completedOn: "Дата завершення",
+    completedHint: "Від неї залежить «Завершено за рік» у статистиці. Для старих ігор постав реальну дату.",
+    dateFuture: "Дата не може бути в майбутньому.",
     title: "Проходження",
     new: "Нове проходження",
     markCompleted: "Позначити пройденою",
@@ -297,6 +304,8 @@ export const uk = {
     streakLongest: "Найдовша серія",
     days: "дн.",
     heatmap: "Активність за пів року",
+    planFactSummary: (n: number, plan: number, fact: number) =>
+      `${n} ігор: за сюжетом ${plan.toFixed(0)} год, награно ${fact.toFixed(0)} год (${fact >= plan ? "+" : "−"}${Math.abs(Math.round((fact / plan - 1) * 100))}%). Вгорі найбільші відхилення.`,
     tabsLabel: "Розділи статистики",
     tabs: { overview: "Огляд", games: "Ігри", time: "Час", breakdown: "Розбивка" },
     ratings: "Оцінки",

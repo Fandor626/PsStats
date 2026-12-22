@@ -28,7 +28,14 @@ export default async function StatsPage({ searchParams }: { searchParams: Promis
   const maxGame = Math.max(...s.games.map((g) => g.totalSeconds), 1);
   const months = [...s.months].reverse(); // від старішого до новішого
   const maxMonth = Math.max(...months.map((m) => m.seconds), 1);
-  const compared = s.games.filter((g) => g.primary);
+  // N7: план проти факту: лише ігри з відомою тривалістю сюжету й часом основного проходження,
+  // від найбільшого відхилення (у відсотках) до найменшого.
+  const compared = s.games
+    .filter((g) => g.primary && g.storyHours && g.storyHours > 0 && g.primary.seconds > 0)
+    .map((g) => ({ ...g, ratio: g.primary!.seconds / 3600 / g.storyHours! }))
+    .sort((a, b) => Math.abs(b.ratio - 1) - Math.abs(a.ratio - 1));
+  const planSum = compared.reduce((a, g) => a + g.storyHours!, 0);
+  const factSum = compared.reduce((a, g) => a + g.primary!.seconds / 3600, 0);
 
   return (
     <main className="flex flex-col gap-8">
@@ -107,15 +114,22 @@ export default async function StatsPage({ searchParams }: { searchParams: Promis
       {compared.length > 0 && (
         <section className="flex flex-col gap-3">
           <h2 className="text-xl font-semibold">{uk.stats.comparison}</h2>
+          <p className="text-sm text-muted">{uk.stats.planFactSummary(compared.length, planSum, factSum)}</p>
           <ul className="flex flex-col gap-2">
             {compared.map((g) => {
               const diff = diffToStory(g.primary!.seconds, g.storyHours);
+              const pct = Math.round((g.ratio - 1) * 100);
               return (
-                <li key={g.id} className="rounded-card bg-surface p-3">
-                  <Link href={`/stats/games/${g.id}`} className="font-semibold">{g.title}</Link>
+                <li key={g.id} className="flex flex-col gap-1 rounded-card bg-surface p-3">
+                  <div className="flex items-baseline justify-between gap-2">
+                    <Link href={`/stats/games/${g.id}`} className="font-semibold">{g.title}</Link>
+                    <span className={`num text-sm font-semibold ${pct > 10 ? "text-warn" : pct < -10 ? "text-success" : "text-muted"}`}>
+                      {pct > 0 ? "+" : ""}{pct}%
+                    </span>
+                  </div>
+                  <Bar value={Math.min(g.ratio, 2)} max={2} className={g.ratio > 1.1 ? "bg-warn" : "bg-accent"} />
                   <p className="num text-sm text-muted">
-                    {uk.stats.primary}: {formatDuration(g.primary!.seconds)}
-                    {g.storyHours !== null && <> · {uk.stats.story}: {g.storyHours} {uk.library.hours}</>}
+                    {uk.stats.primary}: {formatDuration(g.primary!.seconds)} · {uk.stats.story}: {g.storyHours} {uk.library.hours}
                   </p>
                   {diff !== null && <p className="num text-sm"><DiffText seconds={diff} /></p>}
                 </li>

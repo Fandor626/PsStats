@@ -24,7 +24,7 @@ export async function listGames(q: string, sort: LibrarySort, status: LibrarySta
   const { supabase } = await requireUser();
   let query = supabase
     .from("games")
-    .select("id,title,rating,cover_path,cover_url,created_at,playthroughs!game_id(id,status,created_at)");
+    .select("id,title,rating,cover_path,cover_url,created_at,price_uah,playthroughs!game_id(id,status,created_at)");
 
   const term = q.trim().replace(/[\\%_]/g, (c) => `\\${c}`);
   if (term) query = query.ilike("title", `%${term}%`);

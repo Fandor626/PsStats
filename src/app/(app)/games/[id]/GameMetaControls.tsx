@@ -40,6 +40,28 @@ export function GameMetaControls({ gameId, shelf }: { gameId: string; shelf: "li
             <option value="wishlist">{uk.shelf.wishlist}</option>
           </select>
         </div>
+        {value === "wishlist" && (
+          <button
+            type="button"
+            className="btn btn-primary"
+            disabled={pending}
+            onClick={() => {
+              setValue("library");
+              start(async () => {
+                const r = await setShelf(gameId, "library");
+                if (r?.error) {
+                  setValue("wishlist");
+                  setMsg({ ok: false, text: r.error });
+                } else {
+                  setMsg({ ok: true, text: uk.shelf.boughtDone });
+                  router.refresh();
+                }
+              });
+            }}
+          >
+            {uk.shelf.bought}
+          </button>
+        )}
         <button
           type="button"
           className="btn"

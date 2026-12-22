@@ -64,10 +64,11 @@ export type Playthrough = {
   status: PlaythroughStatus;
   note: string | null;
   platform: Platform;
+  completed_at: string | null;
   created_at: string;
 };
 
-export type LibraryGame = Pick<Game, "id" | "title" | "rating" | "cover_path" | "cover_url" | "created_at"> & {
+export type LibraryGame = Pick<Game, "id" | "title" | "rating" | "cover_path" | "cover_url" | "created_at" | "price_uah"> & {
   playthroughs: Pick<Playthrough, "id" | "status" | "created_at">[];
   coverUrl: string | null;
   totalSeconds: number;

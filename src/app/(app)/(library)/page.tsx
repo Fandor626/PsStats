@@ -53,6 +53,16 @@ export default async function LibraryPage({
 
       {today && games.length > 0 && <TodayBlock data={today} items={continueItems} timerRunning={!!timer} />}
 
+      {shelf === "wishlist" && games.length > 0 && (
+        <p className="rounded-card border border-line bg-surface p-3 text-sm">
+          {uk.shelf.wishTotal(
+            games.length,
+            games.reduce((a, g) => a + Number(g.price_uah ?? 0), 0),
+            games.filter((g) => g.price_uah == null).length,
+          )}
+        </p>
+      )}
+
       <LibraryFilters />
 
       {games.length === 0 ? (

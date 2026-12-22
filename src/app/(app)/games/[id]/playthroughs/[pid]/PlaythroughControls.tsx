@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { deletePlaythrough, renamePlaythrough, savePlaythroughNote, setPlaythroughPlatform, setPlaythroughStatus, setPrimaryPlaythrough } from "@/features/playthroughs/actions";
+import { deletePlaythrough, renamePlaythrough, savePlaythroughNote, setCompletedDate, setPlaythroughPlatform, setPlaythroughStatus, setPrimaryPlaythrough } from "@/features/playthroughs/actions";
 import { PLATFORMS, type Platform, type PlaythroughStatus } from "@/features/games/types";
 import { uk } from "@/i18n/uk";
 
@@ -17,12 +17,15 @@ export function PlaythroughControls(props: {
   note: string;
   name: string;
   platform: Platform;
+  completedDay: string | null;
+  today: string;
 }) {
   const router = useRouter();
   const [status, setStatus] = useState(props.status);
   const [note, setNote] = useState(props.note);
   const [name, setName] = useState(props.name);
   const [platform, setPlatform] = useState(props.platform);
+  const [doneDay, setDoneDay] = useState(props.completedDay ?? props.today);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [pending, start] = useTransition();
@@ -91,6 +94,23 @@ export function PlaythroughControls(props: {
           ))}
         </div>
       </div>
+
+      {status === "completed" && (
+        <form
+          className="flex flex-col gap-2"
+          onSubmit={(e) => {
+            e.preventDefault();
+            run(() => setCompletedDate(props.playthroughId, doneDay), uk.playthrough.saved);
+          }}
+        >
+          <label className="label" htmlFor="pt-done">{uk.playthrough.completedOn}</label>
+          <div className="flex flex-wrap items-center gap-2">
+            <input id="pt-done" type="date" className="field w-auto" max={props.today} value={doneDay} onChange={(e) => setDoneDay(e.target.value)} required />
+            <button className="btn" disabled={pending}>{uk.playthrough.noteSave}</button>
+          </div>
+          <p className="text-sm text-muted">{uk.playthrough.completedHint}</p>
+        </form>
+      )}
 
       <div className="flex flex-col items-start gap-2">
         {props.effectivePrimary && <p className="font-semibold text-star">★ {uk.playthrough.primaryNow}</p>}
