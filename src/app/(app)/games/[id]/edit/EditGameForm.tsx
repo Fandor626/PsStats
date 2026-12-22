@@ -55,7 +55,7 @@ export function EditGameForm({ game }: Props) {
             <div className="flex gap-2">
               <button
                 type="button"
-                className="btn bg-danger text-white"
+                className="btn bg-danger-strong text-white"
                 disabled={deleting}
                 onClick={() => startDelete(async () => {
                   const r = await deleteGame(game.id);

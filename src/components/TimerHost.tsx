@@ -83,7 +83,7 @@ export function TimerHost({ timer }: { timer: TimerInfo | null }) {
               <div className="flex w-full flex-wrap items-center gap-2">
                 <span className="text-danger">{uk.timer.confirmCancel}</span>
                 <button
-                  className="btn bg-danger text-white"
+                  className="btn bg-danger-strong text-white"
                   disabled={pending}
                   onClick={() =>
                     start(async () => {

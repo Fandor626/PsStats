@@ -1,59 +1,101 @@
 @import "tailwindcss";
 
-/* Токени з _bmad-output/DESIGN.md */
-@theme {
-  --color-bg: #0e1116;
-  --color-surface: #171c24;
-  --color-surface-2: #202733;
-  --color-text: #e8ecf2;
-  --color-muted: #9aa6b8;
-  --color-accent: #4f8cff;
-  --color-success: #3dd68c;
-  --color-warn: #f5b544;
-  --color-danger: #ff6b6b;
-  --color-star: #f5c84c;
-  --color-fav: #ff7ac6;
+/* Токени: значення задаються змінними нижче, окремо для темної й світлої тем. */
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-line: var(--line);
+  --color-text: var(--text);
+  --color-muted: var(--muted);
+  --color-accent: var(--accent);
+  --color-accent-strong: var(--accent-strong); /* фон кнопок із білим текстом (≥4.5:1) */
+  --color-success: var(--success);
+  --color-warn: var(--warn);
+  --color-danger: var(--danger);
+  --color-danger-strong: var(--danger-strong);
+  --color-star: var(--star);
+  --color-star-empty: var(--star-empty);
+  --color-fav: var(--fav);
   --radius-card: 12px;
   --radius-field: 8px;
 }
 
-html, body { background: var(--color-bg); color: var(--color-text); }
-html { color-scheme: dark; }
-::selection { background: color-mix(in srgb, var(--color-accent) 45%, transparent); }
+/* Темна тема — типова (і запасна, якщо data-theme не задано). */
+:root {
+  --bg: #0e1116; --surface: #171c24; --surface-2: #202733; --line: #2c3544;
+  --text: #e8ecf2; --muted: #9aa6b8;
+  --accent: #4f8cff; --accent-strong: #2f6fe8;
+  --success: #3dd68c; --warn: #f5b544;
+  --danger: #ff6b6b; --danger-strong: #d93636;
+  --star: #f5c84c; --star-empty: #556277; --fav: #ff7ac6;
+  --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16' fill='none' stroke='%239aa6b8' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3.5 6l4.5 4.5L12.5 6'/%3E%3C/svg%3E");
+  color-scheme: dark;
+  --radius-card: 12px; --radius-field: 8px;
+}
+/* Світла тема: явно обрана… */
+:root[data-theme="light"] {
+  --bg: #f3f5f9; --surface: #ffffff; --surface-2: #e6eaf1; --line: #cfd6e2;
+  --text: #141a24; --muted: #566176;
+  --accent: #1d5fd6; --accent-strong: #1d5fd6;
+  --success: #1a7f4f; --warn: #8a5a00;
+  --danger: #c62f2f; --danger-strong: #c62f2f;
+  --star: #b07800; --star-empty: #8a96aa; --fav: #c42a88;
+  --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16' fill='none' stroke='%23566176' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3.5 6l4.5 4.5L12.5 6'/%3E%3C/svg%3E");
+  color-scheme: light;
+}
+/* …або за системою користувача. */
+@media (prefers-color-scheme: light) {
+  :root[data-theme="system"] {
+    --bg: #f3f5f9; --surface: #ffffff; --surface-2: #e6eaf1; --line: #cfd6e2;
+    --text: #141a24; --muted: #566176;
+    --accent: #1d5fd6; --accent-strong: #1d5fd6;
+    --success: #1a7f4f; --warn: #8a5a00;
+    --danger: #c62f2f; --danger-strong: #c62f2f;
+    --star: #b07800; --star-empty: #8a96aa; --fav: #c42a88;
+    --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16' fill='none' stroke='%23566176' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3.5 6l4.5 4.5L12.5 6'/%3E%3C/svg%3E");
+    color-scheme: light;
+  }
+}
+
+html, body { background: var(--bg); color: var(--text); }
+::selection { background: color-mix(in srgb, var(--accent) 45%, transparent); }
 body { font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; font-size: 16px; }
 .num { font-variant-numeric: tabular-nums; }
 
-:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
 
 /* Компоненти в шарі components: утиліти Tailwind (w-auto, text-accent…) мають перевагу над ними. */
 @layer components {
   .field {
     width: 100%; min-height: 44px; padding: 10px 12px;
-    background: var(--color-surface-2); border-radius: var(--radius-field);
-    border: 1px solid transparent; color: var(--color-text);
+    background: var(--surface-2); border-radius: var(--radius-field);
+    border: 1px solid transparent; color: var(--text);
     transition: border-color .15s, background-color .15s;
   }
-  .field::placeholder { color: var(--color-muted); }
-  .field:hover { border-color: color-mix(in srgb, var(--color-muted) 35%, transparent); }
-  .field:focus { border-color: var(--color-accent); outline: none; }
+  .field::placeholder { color: var(--muted); }
+  .field:hover { border-color: color-mix(in srgb, var(--muted) 35%, transparent); }
+  .field:focus { border-color: var(--accent); outline: none; }
 
   /* Власна стрілка: нативна зміщується й різна в браузерах. */
   select.field {
     appearance: none; -webkit-appearance: none;
     padding-right: 40px; cursor: pointer; text-overflow: ellipsis;
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16' fill='none' stroke='%239aa6b8' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3.5 6l4.5 4.5L12.5 6'/%3E%3C/svg%3E");
+    background-image: var(--chevron);
     background-repeat: no-repeat; background-position: right 12px center; background-size: 16px 16px;
   }
 
   .btn {
     display: inline-flex; align-items: center; justify-content: center; gap: 8px;
     min-height: 44px; padding: 0 16px; border-radius: var(--radius-field);
-    background: var(--color-surface-2); color: var(--color-text); font-weight: 600;
+    background: var(--surface-2); color: var(--text); font-weight: 600;
     transition: background-color .15s, filter .15s;
   }
   .btn:hover { filter: brightness(1.12); }
-  .btn-primary { background: var(--color-accent); color: #fff; }
+  .btn-primary { background: var(--accent-strong); color: #fff; }
+  /* Картки відділяються від фону тонкою рамкою (у темній темі контраст поверхні мінімальний). */
+  .rounded-card.bg-surface { border: 1px solid var(--line); }
   .btn:disabled { opacity: .6; }
-  .label { display: block; margin-bottom: 4px; font-size: 14px; color: var(--color-muted); }
+  .label { display: block; margin-bottom: 4px; font-size: 14px; color: var(--muted); }
 }

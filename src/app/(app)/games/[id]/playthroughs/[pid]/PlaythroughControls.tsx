@@ -84,7 +84,7 @@ export function PlaythroughControls(props: {
                   return r;
                 });
               }}
-              className={`min-h-11 flex-1 rounded-field px-2 text-sm font-semibold ${status === s ? "bg-accent text-white" : "text-muted"}`}
+              className={`min-h-11 flex-1 rounded-field px-2 text-sm font-semibold ${status === s ? "bg-accent-strong text-white" : "text-muted"}`}
             >
               {uk.library.status[s]}
             </button>
@@ -139,7 +139,7 @@ export function PlaythroughControls(props: {
             <div className="flex gap-2">
               <button
                 type="button"
-                className="btn bg-danger text-white"
+                className="btn bg-danger-strong text-white"
                 disabled={pending}
                 onClick={() => {
                   setMsg(null);

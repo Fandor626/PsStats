@@ -37,7 +37,7 @@ export function RatingControl({ gameId, initial }: { gameId: string; initial: nu
             aria-label={uk.game.stars(n)}
             aria-pressed={n <= filled}
             onClick={() => save(!fav && rating === n ? null : n)}
-            className={`flex size-11 items-center justify-center text-3xl ${n <= filled ? "text-star" : "text-surface-2"}`}
+            className={`flex size-11 items-center justify-center text-3xl ${n <= filled ? "text-star" : "text-star-empty"}`}
           >
             ★
           </button>

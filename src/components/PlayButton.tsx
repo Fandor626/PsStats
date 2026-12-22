@@ -29,7 +29,7 @@ export function PlayButton({ playthroughId, disabled, variant = "icon" }: { play
         }}
         className={
           variant === "icon"
-            ? "flex size-11 items-center justify-center rounded-full bg-accent text-lg text-white shadow-lg disabled:opacity-50"
+            ? "flex size-11 items-center justify-center rounded-full bg-accent-strong text-lg text-white shadow-lg disabled:opacity-50"
             : "btn disabled:opacity-50"
         }
       >

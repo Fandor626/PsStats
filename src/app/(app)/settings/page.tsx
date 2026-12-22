@@ -2,7 +2,10 @@ import { signOut } from "@/features/games/actions";
 import { uk } from "@/i18n/uk";
 import { formatLocal } from "@/domain/time";
 import { requireUser } from "@/server/supabase";
+import { cookies } from "next/headers";
+import { isTheme, THEME_COOKIE } from "@/features/settings/theme";
 import { GoalForm } from "./GoalForm";
+import { ThemeSwitcher } from "./ThemeSwitcher";
 
 export default async function SettingsPage() {
   const { supabase } = await requireUser();
@@ -13,6 +16,8 @@ export default async function SettingsPage() {
     .limit(1)
     .maybeSingle();
   const { data: settings } = await supabase.from("settings").select("monthly_goal_hours").maybeSingle();
+  const cookieTheme = (await cookies()).get(THEME_COOKIE)?.value;
+  const theme = isTheme(cookieTheme) ? cookieTheme : "system";
   const ageDays = data ? (Date.now() - Date.parse(data.created_at)) / 86400000 : null;
   const counts = (data?.counts ?? {}) as Record<string, number>;
 
@@ -31,6 +36,10 @@ export default async function SettingsPage() {
         ) : (
           <p className="text-warn">{uk.settings.backupNone}</p>
         )}
+      </section>
+
+      <section className="rounded-card bg-surface p-4">
+        <ThemeSwitcher initial={theme} />
       </section>
 
       <section className="rounded-card bg-surface p-4">

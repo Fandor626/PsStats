@@ -76,7 +76,7 @@ export default async function LibraryPage({
       <Link
         href="/games/new"
         aria-label={uk.library.add}
-        className="fixed bottom-20 right-4 z-10 flex size-14 items-center justify-center rounded-full bg-accent text-3xl text-white shadow-lg"
+        className="fixed bottom-20 right-4 z-10 flex size-14 items-center justify-center rounded-full bg-accent-strong text-3xl text-white shadow-lg"
       >
         +
       </Link>
