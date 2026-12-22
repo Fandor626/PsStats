@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { BackLink } from "@/components/BackLink";
 import { Cover } from "@/features/games/Cover";
 import { getActiveTimer, getGame } from "@/features/games/queries";

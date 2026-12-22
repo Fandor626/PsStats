@@ -178,7 +178,7 @@ export function PlaythroughControls(props: {
         )}
       </div>
 
-      {msg && <p role={msg.ok ? "status" : "alert"} className={msg.ok ? "text-success" : "text-danger"}>{msg.text}</p>}
+      {msg && <p role={msg.ok ? "status" : "alert"} className={`${msg.ok ? "anim-fade text-success" : "anim-shake text-danger"}`}>{msg.ok ? "✓ " : ""}{msg.text}</p>}
     </div>
   );
 }
