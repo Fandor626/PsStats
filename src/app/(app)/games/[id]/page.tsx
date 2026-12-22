@@ -45,7 +45,6 @@ export default async function GamePage({ params, searchParams }: { params: Promi
           <Tile
             label={uk.price.perHour}
             value={totalSeconds >= 600 ? `${(Number(game.price_uah) / (totalSeconds / 3600)).toLocaleString("uk-UA", { maximumFractionDigits: 2 })} ${uk.price.perHourShort}` : uk.price.notEnough}
-            small
           />
         )}
       </section>
