@@ -50,9 +50,7 @@ export default async function SettingsPage() {
         <ThemeSwitcher initial={theme} />
       </section>
 
-      <section className="rounded-card bg-surface p-4">
-        <GoalForm initial={settings?.monthly_goal_hours != null ? String(settings.monthly_goal_hours) : ""} />
-      </section>
+      <GoalForm initial={settings?.monthly_goal_hours != null ? String(settings.monthly_goal_hours) : ""} />
 
       <form action={signOut}>
         <button className="btn">{uk.settings.signOut}</button>

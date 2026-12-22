@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
+import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { cancelTimer, pauseTimer, resumeTimer, stopTimer } from "@/features/sessions/timer-actions";
 import { uk } from "@/i18n/uk";
 import Link from "next/link";
@@ -61,7 +62,7 @@ export function TimerHost({ timer }: { timer: TimerInfo | null }) {
             <span className="num text-xl font-semibold" aria-live="off">
               {clock(elapsed)}
             </span>
-            {!asking && !confirmCancel && (
+            {!asking && (
               <>
                 <button
                   className="btn min-h-11"
@@ -104,28 +105,23 @@ export function TimerHost({ timer }: { timer: TimerInfo | null }) {
                 <button className="btn btn-primary" disabled={pending} aria-busy={pending}>{uk.timer.stop}</button>
               </form>
             )}
-            {confirmCancel && (
-              <div className="flex w-full flex-wrap items-center gap-2">
-                <span className="text-danger">{uk.timer.confirmCancel}</span>
-                <button
-                  className="btn bg-danger-strong text-white"
-                  disabled={pending}
-                  onClick={() =>
-                    start(async () => {
-                      const r = await cancelTimer();
-                      setConfirmCancel(false);
-                      flash("error" in r ? r.error : r.message);
-                      router.refresh();
-                    })
-                  }
-                >
-                  {uk.playthrough.confirmYes}
-                </button>
-                <button className="btn" onClick={() => setConfirmCancel(false)}>{uk.game.cancel}</button>
-              </div>
-            )}
           </div>
         </div>
+      )}
+      {confirmCancel && (
+        <ConfirmDialog
+          title={uk.confirm.cancelTimer}
+          text={uk.confirm.cancelTimerText}
+          confirmLabel={uk.confirm.cancelTimerYes}
+          cancelLabel={uk.confirm.cancelTimerKeep}
+          onCancel={() => setConfirmCancel(false)}
+          onConfirm={async () => {
+            const r = await cancelTimer();
+            setConfirmCancel(false);
+            flash("error" in r ? r.error : r.message);
+            router.refresh();
+          }}
+        />
       )}
     </>
   );

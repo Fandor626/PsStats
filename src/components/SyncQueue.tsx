@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { isNetworkError } from "@/domain/queue";
 import { createSession, type SessionInput } from "@/features/sessions/actions";
+import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { queueList, queueMarkFailed, queueRemove, queueSubscribe } from "@/features/sessions/offline-queue";
 import { uk } from "@/i18n/uk";
 
@@ -12,6 +13,7 @@ export function SyncQueue() {
   const router = useRouter();
   const [pending, setPending] = useState(0);
   const [failed, setFailed] = useState(0);
+  const [confirmDiscard, setConfirmDiscard] = useState(false);
   const [sending, setSending] = useState(false);
   const busy = useRef(false);
 
@@ -73,13 +75,23 @@ export function SyncQueue() {
       {failed > 0 && (
         <button
           className="btn min-h-11 text-sm"
-          onClick={() => {
-            queueList().filter((i) => i.failed).forEach((i) => queueRemove(i.clientId));
-            refreshCounts();
-          }}
+          onClick={() => setConfirmDiscard(true)}
         >
           {uk.offline.discard}
         </button>
+      )}
+      {confirmDiscard && (
+        <ConfirmDialog
+          title={uk.confirm.discardQueue}
+          text={uk.confirm.discardQueueText(failed)}
+          confirmLabel={uk.confirm.discardQueueYes}
+          onCancel={() => setConfirmDiscard(false)}
+          onConfirm={() => {
+            queueList().filter((i) => i.failed).forEach((i) => queueRemove(i.clientId));
+            refreshCounts();
+            setConfirmDiscard(false);
+          }}
+        />
       )}
     </div>
   );

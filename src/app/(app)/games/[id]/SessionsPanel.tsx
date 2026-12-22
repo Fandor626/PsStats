@@ -5,6 +5,8 @@ import { useRouter } from "next/navigation";
 import { formatDuration, formatLocal } from "@/domain/time";
 import Link from "next/link";
 import { createPlaythrough, setPlaythroughStatus, setPrimaryPlaythrough } from "@/features/playthroughs/actions";
+import { ConfirmDialog } from "@/components/ConfirmDialog";
+import { PencilIcon } from "@/components/Editable";
 import { PlayButton } from "@/components/PlayButton";
 import { deleteSession } from "@/features/sessions/actions";
 import type { PlaythroughStatus, Session } from "@/features/games/types";
@@ -46,7 +48,7 @@ export function SessionsPanel({
   const [expandedPts, setExpandedPts] = useState<Set<string>>(new Set());
   const [hidden, setHidden] = useState<Set<string>>(new Set());
   const [toast, setToast] = useState<Toast | null>(null);
-  const pendingDelete = useRef<{ id: string; timer: ReturnType<typeof setTimeout> } | null>(null);
+  const [toDelete, setToDelete] = useState<Session | null>(null);
   const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const defaultPlaythrough =
@@ -62,53 +64,14 @@ export function SessionsPanel({
     toastTimer.current = setTimeout(() => setToast(null), 4000);
   }
 
-  function unhide(id: string) {
-    setLeaving((l) => {
-      const n = new Set(l);
-      n.delete(id);
-      return n;
-    });
-    setHidden((h) => {
-      const n = new Set(h);
-      n.delete(id);
-      return n;
-    });
-  }
-
-  function flushPending() {
-    const p = pendingDelete.current;
-    if (!p) return;
-    clearTimeout(p.timer);
-    pendingDelete.current = null;
-    void deleteSession(p.id).then(() => router.refresh());
-  }
-
-  // Видалення з відміною протягом 5 с: сесію ховаємо одразу, а з бази прибираємо після таймера.
-  function requestDelete(id: string) {
-    flushPending();
+  async function doDelete(id: string): Promise<string | void> {
+    const r = await deleteSession(id);
+    if (r && "error" in r) return r.error;
     setSheet(null);
     setLeaving((l) => new Set(l).add(id));
     setTimeout(() => setHidden((h) => new Set(h).add(id)), 220);
-    if (toastTimer.current) clearTimeout(toastTimer.current);
-    const timer = setTimeout(async () => {
-      pendingDelete.current = null;
-      setToast(null);
-      await deleteSession(id);
-      router.refresh();
-    }, 5000);
-    pendingDelete.current = { id, timer };
-    setToast({
-      text: uk.session.deleted,
-      action: {
-        label: uk.session.undo,
-        run: () => {
-          clearTimeout(timer);
-          pendingDelete.current = null;
-          unhide(id);
-          setToast(null);
-        },
-      },
-    });
+    router.refresh();
+    flash(uk.session.deleted);
   }
 
   async function changeStatus(ptId: string, status: "completed" | "abandoned") {
@@ -203,7 +166,7 @@ export function SessionsPanel({
                           <span className="num block text-sm">{formatLocal(s.started_at).slice(0, 10)} · {formatLocal(s.started_at).slice(11)}–{formatLocal(s.ended_at).slice(sameDay(s) ? 11 : 0)}</span>
                           {s.comment && <span className="line-clamp-1 text-sm text-muted">{s.comment}</span>}
                         </span>
-                        <span className="num shrink-0 font-semibold">{formatDuration(s.duration_seconds)}</span>
+                        <span className="flex shrink-0 items-center gap-2"><span className="num font-semibold">{formatDuration(s.duration_seconds)}</span><PencilIcon className="size-4 text-muted" /></span>
                       </button>
                     </li>
                   ))}
@@ -237,10 +200,24 @@ export function SessionsPanel({
             setSheet(null);
             flash(message);
           }}
-          onDelete={requestDelete}
+          onDelete={(id) => setToDelete(sessions.find((x) => x.id === id) ?? null)}
           onQueued={() => {
             setSheet(null);
             flash(uk.offline.saved);
+          }}
+        />
+      )}
+
+      {toDelete && (
+        <ConfirmDialog
+          title={uk.confirm.deleteSession}
+          text={uk.confirm.deleteSessionText(formatLocal(toDelete.started_at), formatDuration(toDelete.duration_seconds))}
+          confirmLabel={uk.confirm.delete}
+          onCancel={() => setToDelete(null)}
+          onConfirm={async () => {
+            const err = await doDelete(toDelete.id);
+            if (err) return err;
+            setToDelete(null);
           }}
         />
       )}

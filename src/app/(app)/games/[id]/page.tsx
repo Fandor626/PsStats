@@ -5,6 +5,8 @@ import { effectivePrimary } from "@/domain/primary";
 import { formatDuration } from "@/domain/time";
 import { forecastCompletion } from "@/domain/forecast";
 import { uk } from "@/i18n/uk";
+import { CoverEdit } from "./CoverEdit";
+import { EditGameButton } from "./EditGameDialog";
 import { GameMenu } from "./GameMenu";
 import { RatingControl } from "./RatingControl";
 import { ReviewForm } from "./ReviewForm";
@@ -53,13 +55,29 @@ export default async function GamePage({ params, searchParams }: { params: Promi
     <main className="flex flex-col gap-5">
       <div className="flex items-center justify-between gap-2">
         <BackLink fallback="/">{uk.game.back}</BackLink>
-        <GameMenu gameId={game.id} shelf={game.shelf ?? "library"} />
+        <GameMenu gameId={game.id} title={game.title} shelf={game.shelf ?? "library"} />
       </div>
 
       <header className="flex items-start gap-4">
-        <Cover title={game.title} url={coverUrl} className="aspect-[3/4] w-28 shrink-0 rounded-card shadow-md sm:w-36" />
+        <div className="relative shrink-0">
+          <Cover title={game.title} url={coverUrl} className="aspect-[3/4] w-28 rounded-card shadow-md sm:w-36" />
+          <CoverEdit gameId={game.id} />
+        </div>
         <div className="flex min-w-0 flex-1 flex-col gap-1.5">
-          <h1 className="text-[26px] font-bold leading-tight">{game.title}</h1>
+          <div className="flex items-start justify-between gap-1">
+            <h1 className="text-[26px] font-bold leading-tight">{game.title}</h1>
+            <EditGameButton
+              game={{
+                id: game.id,
+                title: game.title,
+                developer: game.developer ?? "",
+                publisher: game.publisher ?? "",
+                description: game.description ?? "",
+                storyHours: game.story_hours === null ? "" : String(game.story_hours),
+                price: game.price_uah === null || game.price_uah === undefined ? "" : String(game.price_uah),
+              }}
+            />
+          </div>
           {credits && <p className="text-sm text-muted">{credits}</p>}
           <div className="flex flex-wrap gap-1.5">
             {game.shelf && game.shelf !== "library" && (

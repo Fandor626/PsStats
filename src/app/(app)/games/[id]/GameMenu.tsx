@@ -3,8 +3,8 @@
 import Link from "next/link";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { setShelf, updateCover } from "@/features/games/actions";
-import { resizeImage } from "@/features/games/image";
+import { ConfirmDialog } from "@/components/ConfirmDialog";
+import { deleteGame, setShelf } from "@/features/games/actions";
 import { refreshMetadata } from "@/features/games/refresh-action";
 import type { Shelf } from "@/features/games/types";
 import { uk } from "@/i18n/uk";
@@ -14,9 +14,10 @@ const SHELVES: Shelf[] = ["library", "backlog", "wishlist"];
 const Row = "flex min-h-11 w-full items-center gap-3 px-4 text-left transition-colors hover:bg-surface-2 active:bg-surface-2 disabled:opacity-50";
 
 /** Меню «⋯» гри: усе другорядне (редагування, статистика, обкладинка, полиця, оновлення даних) в одному місці. */
-export function GameMenu({ gameId, shelf }: { gameId: string; shelf: Shelf }) {
+export function GameMenu({ gameId, title, shelf }: { gameId: string; title: string; shelf: Shelf }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
   const [value, setValue] = useState<Shelf>(shelf);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [pending, start] = useTransition();
@@ -71,41 +72,9 @@ export function GameMenu({ gameId, shelf }: { gameId: string; shelf: Shelf }) {
 
       {open && (
         <div role="menu" className="anim-in absolute right-0 top-12 z-30 w-72 origin-top-right overflow-hidden rounded-card border border-line bg-surface py-1 shadow-xl">
-          <Link role="menuitem" href={`/games/${gameId}/edit`} className={Row}>
-            <span aria-hidden="true">✎</span>{uk.game.edit}
-          </Link>
           <Link role="menuitem" href={`/stats/games/${gameId}`} className={Row}>
             <span aria-hidden="true">▥</span>{uk.game.gameStatsLink}
           </Link>
-          <label role="menuitem" className={`${Row} cursor-pointer`}>
-            <span aria-hidden="true">▣</span>{uk.game.changePhoto}
-            <input
-              type="file"
-              accept="image/jpeg,image/png,image/webp"
-              className="sr-only"
-              disabled={pending}
-              onChange={(e) => {
-                const file = e.target.files?.[0];
-                if (!file) return;
-                setMsg(null);
-                start(async () => {
-                  try {
-                    const blob = await resizeImage(file);
-                    const fd = new FormData();
-                    fd.set("cover", blob, "cover.jpg");
-                    const res = await updateCover(gameId, fd);
-                    if (res?.error) setMsg({ ok: false, text: res.error });
-                    else {
-                      setMsg({ ok: true, text: uk.refresh.saved });
-                      router.refresh();
-                    }
-                  } catch {
-                    setMsg({ ok: false, text: uk.newGame.photoInvalid });
-                  }
-                });
-              }}
-            />
-          </label>
           <button
             role="menuitem"
             type="button"
@@ -141,8 +110,25 @@ export function GameMenu({ gameId, shelf }: { gameId: string; shelf: Shelf }) {
               ))}
             </div>
           </div>
+          <div className="border-t border-line pt-1">
+            <button role="menuitem" type="button" className={`${Row} text-danger`} onClick={() => { setOpen(false); setConfirmDelete(true); }}>
+              <span aria-hidden="true">🗑</span>{uk.game.deleteGame}
+            </button>
+          </div>
           {msg && <p role={msg.ok ? "status" : "alert"} className={`anim-fade px-4 pb-3 text-sm ${msg.ok ? "text-success" : "text-danger"}`}>{msg.text}</p>}
         </div>
+      )}
+      {confirmDelete && (
+        <ConfirmDialog
+          title={uk.confirm.deleteGame}
+          text={uk.confirm.deleteGameText(title)}
+          confirmLabel={uk.confirm.delete}
+          onCancel={() => setConfirmDelete(false)}
+          onConfirm={async () => {
+            const r = await deleteGame(gameId);
+            if (r?.error) return r.error;
+          }}
+        />
       )}
     </div>
   );

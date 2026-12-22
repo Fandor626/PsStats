@@ -4,6 +4,7 @@ import { dateToLocal, formatDuration, formatLocal } from "@/domain/time";
 import { getActiveTimer, getGame, getPlaythrough } from "@/features/games/queries";
 import { uk } from "@/i18n/uk";
 import { SessionsPanel } from "../../SessionsPanel";
+import { PlaythroughTitle } from "./PlaythroughTitle";
 import { PlaythroughControls } from "./PlaythroughControls";
 
 export default async function PlaythroughPage({ params }: { params: Promise<{ id: string; pid: string }> }) {
@@ -25,7 +26,7 @@ export default async function PlaythroughPage({ params }: { params: Promise<{ id
       <Link href={`/games/${game.id}`} className="text-accent">← {uk.playthrough.back}</Link>
       <header>
         <p className="text-muted">{game.title}</p>
-        <h1 className="text-[28px] font-bold">{label}</h1>
+        <PlaythroughTitle id={playthrough.id} label={label} name={playthrough.name ?? ""} />
       </header>
 
       <section className="grid grid-cols-2 gap-2 text-center sm:grid-cols-5" aria-label="Статистика проходження">
@@ -44,7 +45,6 @@ export default async function PlaythroughPage({ params }: { params: Promise<{ id
         explicitPrimary={game.primary_playthrough_id === playthrough.id}
         effectivePrimary={primary?.id === playthrough.id}
         note={playthrough.note ?? ""}
-        name={playthrough.name ?? ""}
         platform={playthrough.platform}
         completedDay={playthrough.completed_at ? dateToLocal(new Date(playthrough.completed_at)).slice(0, 10) : null}
         today={dateToLocal(new Date()).slice(0, 10)}

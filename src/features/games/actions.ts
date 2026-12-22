@@ -9,7 +9,7 @@ import { fetchPublicImage } from "@/server/metadata/fetch-page";
 import { createClient, requireUser } from "@/server/supabase";
 import { COVER_MAX_BYTES, COVER_TYPES, isPlatform, type FieldSource, type Prefill, type Shelf } from "./types";
 
-export type FormState = { error?: string } | undefined;
+export type FormState = { error?: string; ok?: boolean } | undefined;
 
 // ---------- вхід / вихід ----------
 
@@ -355,7 +355,7 @@ export async function updateGame(gameId: string, _prev: FormState, fd: FormData)
 
   revalidatePath("/");
   revalidatePath(`/games/${gameId}`);
-  redirect(`/games/${gameId}`);
+  return { ok: true };
 }
 
 export async function deleteGame(gameId: string): Promise<FormState> {
