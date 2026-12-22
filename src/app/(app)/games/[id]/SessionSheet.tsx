@@ -2,7 +2,9 @@
 
 import { useState, useTransition } from "react";
 import { dateToLocal, localToDate, resolveSession, type Field } from "@/domain/time";
+import { isNetworkError } from "@/domain/queue";
 import { createSession, updateSession } from "@/features/sessions/actions";
+import { queueAdd } from "@/features/sessions/offline-queue";
 import { uk } from "@/i18n/uk";
 
 export type SheetPlaythrough = { id: string; label: string };
@@ -15,6 +17,7 @@ export function SessionSheet(props: {
   initial?: SheetInitial;
   onClose: () => void;
   onDone: (message: string) => void;
+  onQueued?: () => void;
   onDelete?: (id: string) => void;
 }) {
   const { initial } = props;
@@ -27,6 +30,8 @@ export function SessionSheet(props: {
   const [comment, setComment] = useState(initial?.comment ?? "");
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
+  // Один clientId на відкриту форму: повторна відправка (також із черги) не створить дубль.
+  const [clientId] = useState(() => crypto.randomUUID());
 
   const res = resolveSession({
     given,
@@ -57,13 +62,20 @@ export function SessionSheet(props: {
     if (!res.ok) return;
     setError(null);
     startTransition(async () => {
+      const payload = { playthroughId, given, startLocal: shown.start, endLocal: shown.end, durationMinutes: shown.dur, comment };
+      const queue = () => {
+        queueAdd({ clientId, payload, createdAt: Date.now() });
+        props.onQueued?.();
+      };
+      // Нову сесію без мережі зберігаємо на пристрої; редагування без мережі неможливе.
+      if (!initial && typeof navigator !== "undefined" && navigator.onLine === false) return queue();
       try {
-        const payload = { playthroughId, given, startLocal: shown.start, endLocal: shown.end, durationMinutes: shown.dur, comment };
-        const r = initial ? await updateSession(initial.id, payload) : await createSession(payload);
+        const r = initial ? await updateSession(initial.id, payload) : await createSession({ ...payload, clientId });
         if ("error" in r) setError(r.error);
         else props.onDone(r.message);
-      } catch {
-        setError(uk.session.needOnline);
+      } catch (e) {
+        if (!initial && isNetworkError(e)) queue();
+        else setError(uk.session.needOnline);
       }
     });
   }

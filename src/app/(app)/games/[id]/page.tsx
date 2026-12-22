@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Cover } from "@/features/games/Cover";
-import { getGame } from "@/features/games/queries";
+import { getActiveTimer, getGame } from "@/features/games/queries";
 import { effectivePrimary } from "@/domain/primary";
 import { formatDuration } from "@/domain/time";
 import { uk } from "@/i18n/uk";
@@ -9,8 +9,10 @@ import { RatingControl } from "./RatingControl";
 import { ReviewForm } from "./ReviewForm";
 import { SessionsPanel } from "./SessionsPanel";
 
-export default async function GamePage({ params }: { params: Promise<{ id: string }> }) {
+export default async function GamePage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ add?: string }> }) {
   const { id } = await params;
+  const { add } = await searchParams;
+  const timer = await getActiveTimer();
   const { game, playthroughs, coverUrl, sessions, playthroughSeconds, totalSeconds, primaryExplicitId } = await getGame(id);
   const primary = effectivePrimary(
     playthroughs.map((p) => ({ id: p.id, status: p.status, totalSeconds: playthroughSeconds[p.id] ?? 0, createdAt: p.created_at })),
@@ -54,6 +56,8 @@ export default async function GamePage({ params }: { params: Promise<{ id: strin
           gameId={game.id}
           primaryId={primary?.id ?? null}
           hasExplicitPrimary={!!primaryExplicitId}
+          autoOpen={add === "1"}
+          timerRunning={!!timer}
           playthroughs={playthroughs.map((p, i) => ({
             id: p.id,
             label: p.name ?? `${uk.game.unnamedPlaythrough} ${i + 1}`,

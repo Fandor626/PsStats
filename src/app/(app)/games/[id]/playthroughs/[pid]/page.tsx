@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { effectivePrimary } from "@/domain/primary";
 import { formatDuration, formatLocal } from "@/domain/time";
-import { getGame, getPlaythrough } from "@/features/games/queries";
+import { getActiveTimer, getGame, getPlaythrough } from "@/features/games/queries";
 import { uk } from "@/i18n/uk";
 import { SessionsPanel } from "../../SessionsPanel";
 import { PlaythroughControls } from "./PlaythroughControls";
@@ -10,6 +10,7 @@ export default async function PlaythroughPage({ params }: { params: Promise<{ id
   const { id, pid } = await params;
   const { game, playthrough, index, sessions, stats } = await getPlaythrough(id, pid);
   const full = await getGame(id);
+  const timer = await getActiveTimer();
   const primary = effectivePrimary(
     full.playthroughs.map((p) => ({ id: p.id, status: p.status, totalSeconds: full.playthroughSeconds[p.id] ?? 0, createdAt: p.created_at })),
     full.primaryExplicitId,
@@ -50,6 +51,7 @@ export default async function PlaythroughPage({ params }: { params: Promise<{ id
 
       <SessionsPanel
         mode="playthrough"
+        timerRunning={!!timer}
         gameId={game.id}
         primaryId={primary?.id ?? null}
         hasExplicitPrimary={!!full.primaryExplicitId}
