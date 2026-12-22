@@ -1,9 +1,16 @@
 import Link from "next/link";
+import { PlayButton } from "@/components/PlayButton";
 import { Cover } from "@/features/games/Cover";
-import { listGames, type LibrarySort, type LibraryStatus } from "@/features/games/queries";
+import { getActiveTimer, listGames, type LibrarySort, type LibraryStatus } from "@/features/games/queries";
 import { Stars } from "@/features/games/Stars";
 import { formatDuration } from "@/domain/time";
 import { uk } from "@/i18n/uk";
+
+/** Поточне проходження для «Продовжити»: останнє «У процесі», інакше останнє створене. */
+function pickPlaythrough(list: { id: string; status: string; created_at: string }[]) {
+  const sorted = [...list].sort((a, b) => b.created_at.localeCompare(a.created_at));
+  return (sorted.find((p) => p.status === "in_progress") ?? sorted[0]).id;
+}
 
 const statusColor = { in_progress: "text-accent", completed: "text-success", abandoned: "text-muted" } as const;
 
@@ -17,6 +24,7 @@ export default async function LibraryPage({
   const sort: LibrarySort = sp.sort === "title" || sp.sort === "rating" || sp.sort === "played" ? sp.sort : "recent";
   const status: LibraryStatus = sp.status === "in_progress" || sp.status === "completed" || sp.status === "abandoned" ? sp.status : "all";
   const games = await listGames(q, sort, status);
+  const timer = await getActiveTimer();
 
   return (
     <main className="flex flex-col gap-4">
@@ -49,7 +57,7 @@ export default async function LibraryPage({
           {games.map((g) => {
             const latest = [...g.playthroughs].sort((a, b) => b.created_at.localeCompare(a.created_at))[0];
             return (
-              <li key={g.id}>
+              <li key={g.id} className="relative">
                 <Link href={`/games/${g.id}`} className="block overflow-hidden rounded-card bg-surface">
                   <Cover title={g.title} url={g.coverUrl} className="aspect-[3/4] w-full" />
                   <div className="flex flex-col gap-1 p-3">
@@ -63,6 +71,11 @@ export default async function LibraryPage({
                     )}
                   </div>
                 </Link>
+                {latest && (
+                  <div className="absolute right-2 top-2">
+                    <PlayButton playthroughId={pickPlaythrough(g.playthroughs)} disabled={!!timer} />
+                  </div>
+                )}
               </li>
             );
           })}

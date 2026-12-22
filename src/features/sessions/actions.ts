@@ -15,6 +15,7 @@ const inputSchema = z.object({
   endLocal: z.string().max(20),
   durationMinutes: z.number().finite().nullable(),
   comment: z.string().max(2000),
+  clientId: z.uuid().optional(),
 });
 export type SessionInput = z.input<typeof inputSchema>;
 export type SessionResult = { error: string } | { ok: true; message: string };
@@ -53,8 +54,10 @@ export async function createSession(raw: SessionInput): Promise<SessionResult> {
     started_at: r.startedAt.toISOString(),
     ended_at: r.endedAt.toISOString(),
     comment: parsed.data.comment.trim() || null,
+    client_id: parsed.data.clientId ?? null,
   });
-  if (error) return { error: uk.session.saveFailed };
+  // 23505 + clientId: цей запис уже збережено раніше (повторна відправка з черги), це успіх.
+  if (error && !(error.code === "23505" && parsed.data.clientId)) return { error: uk.session.saveFailed };
 
   revalidatePath("/");
   revalidatePath(`/games/${pt.game_id}`);

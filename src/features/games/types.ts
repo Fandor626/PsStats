@@ -49,7 +49,7 @@ export type Playthrough = {
 };
 
 export type LibraryGame = Pick<Game, "id" | "title" | "rating" | "cover_path" | "cover_url" | "created_at"> & {
-  playthroughs: Pick<Playthrough, "status" | "created_at">[];
+  playthroughs: Pick<Playthrough, "id" | "status" | "created_at">[];
   coverUrl: string | null;
   totalSeconds: number;
   lastPlayedAt: string | null;

@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { formatDuration, formatLocal } from "@/domain/time";
 import Link from "next/link";
 import { createPlaythrough, setPlaythroughStatus, setPrimaryPlaythrough } from "@/features/playthroughs/actions";
+import { PlayButton } from "@/components/PlayButton";
 import { deleteSession } from "@/features/sessions/actions";
 import type { PlaythroughStatus, Session } from "@/features/games/types";
 import { uk } from "@/i18n/uk";
@@ -21,6 +22,8 @@ export function SessionsPanel({
   primaryId = null,
   hasExplicitPrimary = false,
   mode = "game",
+  autoOpen = false,
+  timerRunning = false,
 }: {
   gameId: string;
   playthroughs: PanelPlaythrough[];
@@ -28,9 +31,11 @@ export function SessionsPanel({
   primaryId?: string | null;
   hasExplicitPrimary?: boolean;
   mode?: "game" | "playthrough";
+  autoOpen?: boolean;
+  timerRunning?: boolean;
 }) {
   const router = useRouter();
-  const [sheet, setSheet] = useState<{ initial?: SheetInitial } | null>(null);
+  const [sheet, setSheet] = useState<{ initial?: SheetInitial } | null>(autoOpen ? {} : null);
   const [hidden, setHidden] = useState<Set<string>>(new Set());
   const [toast, setToast] = useState<Toast | null>(null);
   const pendingDelete = useRef<{ id: string; timer: ReturnType<typeof setTimeout> } | null>(null);
@@ -129,6 +134,7 @@ export function SessionsPanel({
         <button className="btn btn-primary" onClick={() => setSheet({})} disabled={playthroughs.length === 0}>
           + {uk.session.add}
         </button>
+        {defaultPlaythrough && <PlayButton playthroughId={defaultPlaythrough.id} disabled={timerRunning} variant="full" />}
         {mode === "game" && (
           <button className="btn" onClick={addPlaythrough}>{uk.playthrough.new}</button>
         )}
@@ -196,6 +202,10 @@ export function SessionsPanel({
             flash(message);
           }}
           onDelete={requestDelete}
+          onQueued={() => {
+            setSheet(null);
+            flash(uk.offline.saved);
+          }}
         />
       )}
 
