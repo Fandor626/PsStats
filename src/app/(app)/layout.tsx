@@ -1,5 +1,6 @@
 import { cookies } from "next/headers";
 import { BottomNav } from "@/components/BottomNav";
+import { RouteProgress } from "@/components/RouteProgress";
 import { SideNav } from "@/components/SideNav";
 import { SyncQueue } from "@/components/SyncQueue";
 import { ThemeSync } from "@/components/ThemeSync";
@@ -14,6 +15,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const needsThemeSync = !(await cookies()).get(THEME_COOKIE);
   return (
     <>
+      <RouteProgress />
       {needsThemeSync && <ThemeSync />}
       <a href="#content" className="sr-only z-50 rounded-field bg-accent-strong px-4 py-2 text-white focus:not-sr-only focus:fixed focus:left-4 focus:top-4">
         {uk.nav.skip}

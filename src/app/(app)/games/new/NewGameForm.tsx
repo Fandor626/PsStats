@@ -238,7 +238,7 @@ function ReviewStep({ prefill, onBack }: { prefill: Prefill; onBack: () => void 
         )}
       </p>
       {state?.error && <p role="alert" className="text-danger">{state.error}</p>}
-      <button className="btn btn-primary sticky bottom-16 z-10 shadow-lg lg:static lg:self-start lg:shadow-none" disabled={pending}>
+      <button className="btn btn-primary sticky bottom-16 z-10 shadow-lg lg:static lg:self-start lg:shadow-none" disabled={pending} aria-busy={pending}>
         {pending ? uk.newGame.saving : uk.newGame.save}
       </button>
       </div>

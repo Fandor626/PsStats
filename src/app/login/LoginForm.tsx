@@ -28,7 +28,7 @@ export function LoginForm() {
         </div>
       </div>
       {state?.error && <p role="alert" className="text-danger">{state.error}</p>}
-      <button className="btn btn-primary" disabled={pending}>{uk.login.submit}</button>
+      <button className="btn btn-primary" disabled={pending} aria-busy={pending}>{uk.login.submit}</button>
     </form>
   );
 }

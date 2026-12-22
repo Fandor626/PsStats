@@ -23,7 +23,7 @@ export function GoalForm({ initial }: { initial: string }) {
       <label className="label" htmlFor="goal">{uk.goal.label}</label>
       <div className="flex gap-2">
         <input id="goal" inputMode="decimal" className="field num" value={value} onChange={(e) => setValue(e.target.value)} placeholder={uk.goal.placeholder} />
-        <button className="btn" disabled={pending}>{uk.goal.save}</button>
+        <button className="btn" disabled={pending} aria-busy={pending}>{uk.goal.save}</button>
       </div>
       {msg && <p role={msg.ok ? "status" : "alert"} className={msg.ok ? "text-success" : "text-danger"}>{msg.text}</p>}
     </form>

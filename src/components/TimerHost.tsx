@@ -49,7 +49,7 @@ export function TimerHost({ timer }: { timer: TimerInfo | null }) {
   return (
     <>
       {toast && (
-        <div role="status" className="fixed inset-x-4 bottom-36 z-40 mx-auto max-w-md rounded-card border border-line bg-surface-2 p-3 shadow-lg lg:bottom-24 lg:left-auto lg:right-6 lg:mx-0">{toast}</div>
+        <div role="status" className="anim-toast fixed inset-x-4 bottom-36 z-40 mx-auto max-w-md rounded-card border border-line bg-surface-2 p-3 shadow-lg lg:bottom-24 lg:left-auto lg:right-6 lg:mx-0">{toast}</div>
       )}
       {timer && (
         <div className="fixed inset-x-0 bottom-14 z-20 border-t border-accent/40 bg-surface-2 pb-[env(safe-area-inset-bottom)] lg:inset-x-auto lg:bottom-6 lg:right-24 lg:w-[28rem] lg:rounded-card lg:border lg:shadow-lg">
@@ -101,7 +101,7 @@ export function TimerHost({ timer }: { timer: TimerInfo | null }) {
                   </label>
                 )}
                 <input className="field min-w-0 flex-1" value={comment} onChange={(e) => setComment(e.target.value)} placeholder={uk.timer.comment} maxLength={2000} aria-label={uk.timer.comment} autoFocus />
-                <button className="btn btn-primary" disabled={pending}>{uk.timer.stop}</button>
+                <button className="btn btn-primary" disabled={pending} aria-busy={pending}>{uk.timer.stop}</button>
               </form>
             )}
             {confirmCancel && (

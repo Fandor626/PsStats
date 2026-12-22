@@ -71,12 +71,12 @@ export default async function LibraryPage({
           {!filtered && <p className="mt-2 text-muted">{uk.library.emptyText}</p>}
         </div>
       ) : (
-        <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
+        <ul className="stagger grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
           {games.map((g) => {
             const latest = [...g.playthroughs].sort((a, b) => b.created_at.localeCompare(a.created_at))[0];
             return (
               <li key={g.id} className="relative">
-                <Link href={`/games/${g.id}`} className="block overflow-hidden rounded-card bg-surface transition hover:-translate-y-0.5 hover:bg-surface-2 active:translate-y-0">
+                <Link href={`/games/${g.id}`} className="press block overflow-hidden rounded-card bg-surface hover:bg-surface-2">
                   <Cover title={g.title} url={g.coverUrl} className="aspect-[3/4] w-full" />
                   <div className="flex flex-col gap-1 p-3">
                     <span className="line-clamp-2 font-semibold">{g.title}</span>
@@ -103,9 +103,11 @@ export default async function LibraryPage({
       <Link
         href="/games/new"
         aria-label={uk.library.add}
-        className="fixed bottom-20 right-4 z-10 flex size-14 lg:bottom-6 lg:right-6 items-center justify-center rounded-full bg-accent-strong text-3xl text-white shadow-lg"
+        className="anim-in group fixed bottom-20 right-4 z-10 grid size-14 place-items-center rounded-full bg-accent-strong text-white shadow-lg transition active:scale-90 lg:bottom-6 lg:right-6"
       >
-        +
+        <svg aria-hidden="true" viewBox="0 0 24 24" className="size-7 transition-transform duration-200 group-hover:rotate-90" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round">
+          <path d="M12 5v14M5 12h14" />
+        </svg>
       </Link>
     </main>
   );

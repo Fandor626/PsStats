@@ -6,8 +6,7 @@ import { effectivePrimary } from "@/domain/primary";
 import { formatDuration } from "@/domain/time";
 import { forecastCompletion } from "@/domain/forecast";
 import { uk } from "@/i18n/uk";
-import { ChangeCover } from "./ChangeCover";
-import { GameMetaControls } from "./GameMetaControls";
+import { GameMenu } from "./GameMenu";
 import { RatingControl } from "./RatingControl";
 import { ReviewForm } from "./ReviewForm";
 import { SessionsPanel } from "./SessionsPanel";
@@ -40,68 +39,72 @@ export default async function GamePage({ params, searchParams }: { params: Promi
         ? uk.forecast.done
         : null;
 
-  return (
-    <main className="flex flex-col gap-6">
-      <BackLink fallback="/">{uk.game.back}</BackLink>
+  const latest = [...playthroughs].sort((x, y) => y.created_at.localeCompare(x.created_at))[0];
+  const stats = [
+    { label: uk.game.hoursTotal, value: formatDuration(totalSeconds) },
+    { label: uk.game.primary, value: primary ? formatDuration(primary.totalSeconds) : uk.game.noValue },
+    { label: uk.game.storyTime, value: game.story_hours != null ? `${game.story_hours} ${uk.library.hours}` : uk.game.noValue },
+    ...(game.price_uah != null
+      ? [{ label: uk.price.perHour, value: totalSeconds >= 600 ? `${(Number(game.price_uah) / (totalSeconds / 3600)).toLocaleString("uk-UA", { maximumFractionDigits: 2 })} ${uk.price.perHourShort}` : uk.price.notEnough }]
+      : []),
+  ];
+  const chip = { in_progress: "bg-accent/15 text-accent", completed: "bg-success/15 text-success", abandoned: "bg-surface-2 text-muted" } as const;
 
-      <header className="flex gap-4">
-        <div className="flex shrink-0 flex-col gap-2">
-          <Cover title={game.title} url={coverUrl} className="aspect-[3/4] w-32 rounded-card" />
-          <ChangeCover gameId={game.id} />
-        </div>
-        <div className="flex min-w-0 flex-col gap-2">
-          <h1 className="text-[28px] font-bold leading-tight">{game.title}</h1>
-          {credits && <p className="text-muted">{credits}</p>}
+  return (
+    <main className="flex flex-col gap-5">
+      <div className="flex items-center justify-between gap-2">
+        <BackLink fallback="/">{uk.game.back}</BackLink>
+        <GameMenu gameId={game.id} shelf={game.shelf ?? "library"} />
+      </div>
+
+      <header className="flex items-start gap-4">
+        <Cover title={game.title} url={coverUrl} className="aspect-[3/4] w-28 shrink-0 rounded-card shadow-md sm:w-36" />
+        <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+          <h1 className="text-[26px] font-bold leading-tight">{game.title}</h1>
+          {credits && <p className="text-sm text-muted">{credits}</p>}
+          <div className="flex flex-wrap gap-1.5">
+            {game.shelf && game.shelf !== "library" && (
+              <span className="rounded-full bg-surface-2 px-2 py-0.5 text-xs font-semibold text-muted">{uk.shelf[game.shelf]}</span>
+            )}
+            {latest && <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${chip[latest.status]}`}>{uk.library.status[latest.status]}</span>}
+          </div>
           <RatingControl gameId={game.id} initial={game.rating} />
         </div>
       </header>
 
-      <section className={`grid gap-2 text-center ${game.price_uah != null ? "grid-cols-2 sm:grid-cols-4" : "grid-cols-3"}`} aria-label="Підсумок">
-        <Tile label={uk.game.hoursTotal} value={formatDuration(totalSeconds)} />
-        <Tile label={uk.game.primary} value={primary ? formatDuration(primary.totalSeconds) : uk.game.noValue} />
-        <Tile label={uk.game.storyTime} value={game.story_hours != null ? `${game.story_hours} ${uk.library.hours}` : uk.game.noValue} />
-        {game.price_uah != null && (
-          <Tile
-            label={uk.price.perHour}
-            value={totalSeconds >= 600 ? `${(Number(game.price_uah) / (totalSeconds / 3600)).toLocaleString("uk-UA", { maximumFractionDigits: 2 })} ${uk.price.perHourShort}` : uk.price.notEnough}
-          />
-        )}
+      <section className="grid grid-cols-2 divide-line overflow-hidden rounded-card border border-line bg-surface sm:grid-cols-4" aria-label="Підсумок">
+        {stats.map((t, i) => (
+          <div key={t.label} className={`p-3 text-center ${i % 2 === 1 ? "border-l border-line" : ""} ${i > 1 ? "border-t border-line sm:border-t-0" : ""} ${i > 0 ? "sm:border-l sm:border-line" : ""}`}>
+            <div className="num text-lg font-semibold leading-tight">{t.value}</div>
+            <div className="text-xs text-muted">{t.label}</div>
+          </div>
+        ))}
       </section>
-      {forecastLine && <p className="-mt-4 text-sm text-muted">{forecastLine}</p>}
+      {forecastLine && <p className="-mt-2 text-sm text-muted">{forecastLine}</p>}
       {game.field_sources?.story_hours === "ai_estimate" && (
-        <p className="-mt-4 text-sm text-warn">{uk.newGame.aiEstimate}</p>
+        <p className="-mt-2 text-sm text-warn">{uk.newGame.aiEstimate}</p>
       )}
 
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
-        <div className="flex flex-col gap-6">
-          <section className="flex flex-col gap-2" aria-labelledby="pts-h">
-            <h2 id="pts-h" className="text-xl font-semibold">{uk.game.playthroughs}</h2>
-            <SessionsPanel
-              gameId={game.id}
-              primaryId={primary?.id ?? null}
-              hasExplicitPrimary={!!primaryExplicitId}
-              autoOpen={add === "1"}
-              timerRunning={!!timer}
-              playthroughs={playthroughs.map((p, i) => ({
-                id: p.id,
-                label: p.name ?? `${uk.game.unnamedPlaythrough} ${i + 1}`,
-                status: p.status,
-                totalSeconds: playthroughSeconds[p.id] ?? 0,
-              }))}
-              sessions={sessions}
-            />
-          </section>
+      <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_22rem]">
+        <div className="flex flex-col gap-5">
+          <SessionsPanel
+            gameId={game.id}
+            primaryId={primary?.id ?? null}
+            hasExplicitPrimary={!!primaryExplicitId}
+            autoOpen={add === "1"}
+            timerRunning={!!timer}
+            playthroughs={playthroughs.map((p, i) => ({
+              id: p.id,
+              label: p.name ?? `${uk.game.unnamedPlaythrough} ${i + 1}`,
+              status: p.status,
+              totalSeconds: playthroughSeconds[p.id] ?? 0,
+            }))}
+            sessions={sessions}
+          />
           <ReviewForm gameId={game.id} initial={game.review ?? ""} />
         </div>
 
-        <aside className="flex flex-col gap-6">
-          <div className="flex flex-wrap gap-2">
-            <Link href={`/stats/games/${game.id}`} className="btn text-accent">{uk.game.gameStatsLink} ›</Link>
-            <Link href={`/games/${game.id}/edit`} className="btn">{uk.game.edit}</Link>
-          </div>
-
-          <GameMetaControls gameId={game.id} shelf={game.shelf ?? "library"} />
-
+        <aside className="flex flex-col gap-4">
           {(game.genres?.length > 0 || game.released_year) && (
             <p className="text-sm text-muted">
               {[game.released_year, game.genres?.join(", "), game.platforms?.slice(0, 4).join(", ")].filter(Boolean).join(" · ")}
@@ -109,9 +112,12 @@ export default async function GamePage({ params, searchParams }: { params: Promi
           )}
 
           {game.description && (
-            <details className="group rounded-card border border-line bg-surface p-4 lg:open:block" open>
-              <summary className="cursor-pointer text-xl font-semibold marker:text-muted">{uk.game.description}</summary>
-              <p className="mt-2 whitespace-pre-line text-muted">{game.description}</p>
+            <details className="group rounded-card border border-line bg-surface">
+              <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between px-4 py-2 font-semibold">
+                {uk.game.description}
+                <span aria-hidden="true" className="text-muted transition-transform group-open:rotate-90">›</span>
+              </summary>
+              <p className="whitespace-pre-line border-t border-line p-4 text-muted">{game.description}</p>
             </details>
           )}
 
@@ -125,14 +131,5 @@ export default async function GamePage({ params, searchParams }: { params: Promi
         </aside>
       </div>
     </main>
-  );
-}
-
-function Tile({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="rounded-card bg-surface p-3">
-      <div className="num text-xl font-semibold">{value}</div>
-      <div className="text-xs text-muted">{label}</div>
-    </div>
   );
 }

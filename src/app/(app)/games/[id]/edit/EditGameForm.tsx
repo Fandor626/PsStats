@@ -47,7 +47,7 @@ export function EditGameForm({ game }: Props) {
           <textarea id="description" name="description" rows={5} maxLength={5000} defaultValue={game.description} className="field" />
         </div>
         {state?.error && <p role="alert" className="text-danger">{state.error}</p>}
-        <button className="btn btn-primary sticky bottom-16 z-10 shadow-lg lg:static lg:self-start lg:shadow-none" disabled={pending}>{pending ? uk.newGame.saving : uk.game.saveChanges}</button>
+        <button className="btn btn-primary sticky bottom-16 z-10 shadow-lg lg:static lg:self-start lg:shadow-none" disabled={pending} aria-busy={pending}>{pending ? uk.newGame.saving : uk.game.saveChanges}</button>
       </form>
 
       <section className="flex flex-col gap-2 border-t border-surface-2 pt-6">

@@ -13,11 +13,19 @@ export function TodayBlock({ data, items, timerRunning }: { data: TodayData; ite
   const goalSec = data.goalHours ? data.goalHours * 3600 : null;
   return (
     <section aria-label={uk.today.title} className="flex flex-col gap-3 rounded-card border border-line bg-surface p-4">
-      <div className="flex flex-wrap items-baseline gap-x-6 gap-y-1">
+      <div className="flex items-center justify-between gap-3">
         <h2 className="text-xl font-semibold">{uk.today.title}</h2>
-        <Link href="/next" className="order-last text-sm text-accent sm:ml-auto">{uk.next.link}</Link>
-        <span className="num text-muted">{uk.today.today}: <b className="text-text">{formatDuration(data.todaySeconds)}</b></span>
-        <span className="num text-muted">{uk.today.week}: <b className="text-text">{formatDuration(data.weekSeconds)}</b></span>
+        <Link href="/next" className="text-sm font-semibold text-accent">{uk.next.link}</Link>
+      </div>
+      <div className="grid grid-cols-2 gap-2 text-center">
+        <div className="rounded-field bg-surface-2 p-2">
+          <div className="num text-lg font-semibold">{formatDuration(data.todaySeconds)}</div>
+          <div className="text-xs text-muted">{uk.today.today}</div>
+        </div>
+        <div className="rounded-field bg-surface-2 p-2">
+          <div className="num text-lg font-semibold">{formatDuration(data.weekSeconds)}</div>
+          <div className="text-xs text-muted">{uk.today.week}</div>
+        </div>
       </div>
       {goalSec && (
         <div className="flex flex-col gap-1">
@@ -33,7 +41,7 @@ export function TodayBlock({ data, items, timerRunning }: { data: TodayData; ite
           <h3 className="text-sm font-semibold text-muted">{uk.today.continue}</h3>
           <ul className="grid gap-2 sm:grid-cols-3">
             {items.map((g) => (
-              <li key={g.id} className="flex items-center gap-3 rounded-card bg-surface-2 p-2">
+              <li key={g.id} className="press flex items-center gap-3 rounded-card bg-surface-2 p-2">
                 <Link href={`/games/${g.id}`} className="flex min-w-0 flex-1 items-center gap-3">
                   <Cover title={g.title} url={g.coverUrl} className="aspect-[3/4] w-10 shrink-0 rounded-md" />
                   <span className="min-w-0">
