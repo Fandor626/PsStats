@@ -43,11 +43,11 @@ export function TimerHost({ timer }: { timer: TimerInfo | null }) {
   return (
     <>
       {toast && (
-        <div role="status" className="fixed inset-x-4 bottom-36 z-40 mx-auto max-w-md rounded-card bg-surface-2 p-3 shadow-lg">{toast}</div>
+        <div role="status" className="fixed inset-x-4 bottom-36 z-40 mx-auto max-w-md rounded-card border border-line bg-surface-2 p-3 shadow-lg lg:bottom-24 lg:left-auto lg:right-6 lg:mx-0">{toast}</div>
       )}
       {timer && (
-        <div className="fixed inset-x-0 bottom-14 z-20 border-t border-accent/40 bg-surface-2 pb-[env(safe-area-inset-bottom)]">
-          <div className="mx-auto flex max-w-3xl flex-wrap items-center gap-2 px-4 py-2">
+        <div className="fixed inset-x-0 bottom-14 z-20 border-t border-accent/40 bg-surface-2 pb-[env(safe-area-inset-bottom)] lg:inset-x-auto lg:bottom-6 lg:right-24 lg:w-[28rem] lg:rounded-card lg:border lg:shadow-lg">
+          <div className="mx-auto flex max-w-3xl flex-wrap items-center gap-2 px-4 py-2 lg:px-4">
             <Link href={`/games/${timer.gameId}`} className="min-w-0 flex-1">
               <span className="block text-xs text-muted">{uk.timer.playing}</span>
               <span className="block truncate font-semibold">{timer.gameTitle}</span>

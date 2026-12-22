@@ -46,7 +46,7 @@ export default async function LibraryPage({
           {!filtered && <p className="mt-2 text-muted">{uk.library.emptyText}</p>}
         </div>
       ) : (
-        <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4">
+        <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
           {games.map((g) => {
             const latest = [...g.playthroughs].sort((a, b) => b.created_at.localeCompare(a.created_at))[0];
             return (
@@ -78,7 +78,7 @@ export default async function LibraryPage({
       <Link
         href="/games/new"
         aria-label={uk.library.add}
-        className="fixed bottom-20 right-4 z-10 flex size-14 items-center justify-center rounded-full bg-accent-strong text-3xl text-white shadow-lg"
+        className="fixed bottom-20 right-4 z-10 flex size-14 lg:bottom-6 lg:right-6 items-center justify-center rounded-full bg-accent-strong text-3xl text-white shadow-lg"
       >
         +
       </Link>

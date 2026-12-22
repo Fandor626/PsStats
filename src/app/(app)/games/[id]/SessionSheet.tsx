@@ -93,7 +93,7 @@ export function SessionSheet(props: {
   }
 
   return (
-    <div className="fixed inset-0 z-30 flex items-end bg-black/60" onClick={() => requestClose.current()}>
+    <div className="fixed inset-0 z-30 flex items-end bg-black/60 md:items-center md:justify-center md:p-6" onClick={() => requestClose.current()}>
       <form
         ref={formRef}
         onChange={() => setDirty(true)}
@@ -102,7 +102,7 @@ export function SessionSheet(props: {
         aria-label={initial ? uk.session.editTitle : uk.session.addTitle}
         onSubmit={submit}
         onClick={(e) => e.stopPropagation()}
-        className="mx-auto flex max-h-[92dvh] w-full max-w-3xl flex-col gap-4 overflow-y-auto rounded-t-2xl bg-surface p-4 pb-[calc(1rem+env(safe-area-inset-bottom))]"
+        className="mx-auto flex max-h-[92dvh] w-full max-w-3xl flex-col gap-4 overflow-y-auto rounded-t-2xl bg-surface p-4 md:max-w-xl md:rounded-2xl md:border md:border-line md:p-6 pb-[calc(1rem+env(safe-area-inset-bottom))]"
       >
         <h2 className="text-xl font-semibold">{initial ? uk.session.editTitle : uk.session.addTitle}</h2>
 

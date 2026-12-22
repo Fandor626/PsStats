@@ -19,7 +19,7 @@ export const NAV_ITEMS = [
 export function BottomNav() {
   const path = usePathname();
   return (
-    <nav aria-label={uk.nav.label} className="fixed inset-x-0 bottom-0 z-10 border-t border-line bg-surface pb-[env(safe-area-inset-bottom)]">
+    <nav aria-label={uk.nav.label} className="fixed inset-x-0 bottom-0 z-10 border-t border-line bg-surface pb-[env(safe-area-inset-bottom)] lg:hidden">
       <ul className="mx-auto flex max-w-3xl md:max-w-4xl">
         {NAV_ITEMS.map((i) => {
           const active = i.match(path);

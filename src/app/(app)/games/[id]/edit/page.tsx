@@ -7,7 +7,7 @@ export default async function EditGamePage({ params }: { params: Promise<{ id: s
   const { id } = await params;
   const { game } = await getGame(id);
   return (
-    <main className="flex flex-col gap-6">
+    <main className="flex max-w-2xl flex-col gap-6">
       <Link href={`/games/${game.id}`} className="text-accent">← {uk.game.back}</Link>
       <h1 className="text-[28px] font-bold">{uk.game.editTitle}</h1>
       <EditGameForm game={{
