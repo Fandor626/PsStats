@@ -198,6 +198,18 @@ function ReviewStep({ prefill, onBack }: { prefill: Prefill; onBack: () => void 
         {aiHint && <p className="mt-1 text-sm text-warn">{aiHint}</p>}
         {prefill.rawgPlaytime != null && <p className="mt-1 text-sm text-muted">{uk.newGame.rawgPlaytime(prefill.rawgPlaytime)}</p>}
       </div>
+      <div className="flex gap-3">
+        <div className="flex-1">
+          <label className="label" htmlFor="price">{uk.price.label}</label>
+          <input id="price" name="price" inputMode="decimal" placeholder={uk.price.placeholder} className="field num" />
+        </div>
+        <div className="flex-1">
+          <label className="label" htmlFor="platform">{uk.platform.label}</label>
+          <select id="platform" name="platform" className="field" defaultValue="ps4">
+            {(["ps4", "ps5", "pc", "switch", "xbox", "other"] as const).map((p) => <option key={p} value={p}>{uk.platform[p]}</option>)}
+          </select>
+        </div>
+      </div>
       <div>
         <label className="label" htmlFor="shelf">{uk.shelf.label}</label>
         <select id="shelf" name="shelf" className="field" defaultValue="library">
