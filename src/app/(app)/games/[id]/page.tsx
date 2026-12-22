@@ -13,8 +13,7 @@ import { SessionsPanel } from "./SessionsPanel";
 export default async function GamePage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ add?: string }> }) {
   const { id } = await params;
   const { add } = await searchParams;
-  const timer = await getActiveTimer();
-  const { game, playthroughs, coverUrl, sessions, playthroughSeconds, totalSeconds, primaryExplicitId } = await getGame(id);
+  const [timer, { game, playthroughs, coverUrl, sessions, playthroughSeconds, totalSeconds, primaryExplicitId }] = await Promise.all([getActiveTimer(), getGame(id)]);
   const primary = effectivePrimary(
     playthroughs.map((p) => ({ id: p.id, status: p.status, totalSeconds: playthroughSeconds[p.id] ?? 0, createdAt: p.created_at })),
     primaryExplicitId,

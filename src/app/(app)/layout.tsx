@@ -5,8 +5,7 @@ import { getActiveTimer } from "@/features/games/queries";
 import { requireUser } from "@/server/supabase";
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
-  await requireUser();
-  const timer = await getActiveTimer();
+  const [, timer] = await Promise.all([requireUser(), getActiveTimer()]);
   return (
     <>
       <div className={`mx-auto max-w-3xl px-4 md:max-w-4xl pt-4 ${timer ? "pb-44" : "pb-24"}`}>{children}</div>
