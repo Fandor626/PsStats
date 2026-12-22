@@ -167,23 +167,25 @@ function ReviewStep({ prefill, onBack }: { prefill: Prefill; onBack: () => void 
         fd.set("prefill", JSON.stringify(prefill));
         formAction(fd);
       }}
-      className="flex flex-col gap-4"
+      className="flex flex-col gap-4 md:grid md:grid-cols-[11rem_minmax(0,1fr)] md:gap-x-8 md:gap-y-4"
     >
-      <button type="button" className="self-start text-accent" onClick={onBack}>← {uk.newGame.back}</button>
+      <button type="button" className="min-h-11 self-start text-accent md:col-span-2" onClick={onBack}>← {uk.newGame.back}</button>
 
-      <div className="flex items-center gap-4">
+      <div className="flex items-center gap-4 md:sticky md:top-6 md:flex-col md:items-stretch md:self-start">
         <Cover title={title || "?"} url={preview ?? prefill.coverUrl} className="aspect-[3/4] w-28 shrink-0 rounded-card" />
         <label className="btn cursor-pointer">
           {preview ? uk.newGame.replacePhoto : uk.newGame.uploadPhoto}
           <input type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" onChange={(e) => onPick(e.target.files?.[0])} />
         </label>
       </div>
+      <div className="flex flex-col gap-4">
       {photoError && <p role="alert" className="text-danger">{photoError}</p>}
 
       <div>
         <label className="label" htmlFor="title">{uk.newGame.name}</label>
         <input id="title" name="title" required maxLength={200} value={title} onChange={(e) => setTitle(e.target.value)} className="field" />
       </div>
+      <div className="grid gap-4 sm:grid-cols-2">
       <div>
         <label className="label" htmlFor="developer">{uk.newGame.developer}</label>
         <input id="developer" name="developer" maxLength={200} value={developer} onChange={(e) => setDeveloper(e.target.value)} className="field" />
@@ -192,31 +194,32 @@ function ReviewStep({ prefill, onBack }: { prefill: Prefill; onBack: () => void 
         <label className="label" htmlFor="publisher">{uk.newGame.publisher}</label>
         <input id="publisher" name="publisher" maxLength={200} value={publisher} onChange={(e) => setPublisher(e.target.value)} className="field" />
       </div>
+      </div>
       <div>
         <label className="label" htmlFor="storyHours">{uk.newGame.storyHours}{hoursBadge}</label>
         <input id="storyHours" name="storyHours" inputMode="decimal" value={hours} onChange={(e) => setHours(e.target.value)} className="field num" />
         {aiHint && <p className="mt-1 text-sm text-warn">{aiHint}</p>}
         {prefill.rawgPlaytime != null && <p className="mt-1 text-sm text-muted">{uk.newGame.rawgPlaytime(prefill.rawgPlaytime)}</p>}
       </div>
-      <div className="flex gap-3">
-        <div className="flex-1">
+      <div className="grid gap-4 sm:grid-cols-3">
+        <div>
           <label className="label" htmlFor="price">{uk.price.label}</label>
           <input id="price" name="price" inputMode="decimal" placeholder={uk.price.placeholder} className="field num" />
         </div>
-        <div className="flex-1">
+        <div>
           <label className="label" htmlFor="platform">{uk.platform.label}</label>
           <select id="platform" name="platform" className="field" defaultValue="ps4">
             {(["ps4", "ps5", "pc", "switch", "xbox", "other"] as const).map((p) => <option key={p} value={p}>{uk.platform[p]}</option>)}
           </select>
         </div>
-      </div>
-      <div>
-        <label className="label" htmlFor="shelf">{uk.shelf.label}</label>
-        <select id="shelf" name="shelf" className="field" defaultValue="library">
-          <option value="library">{uk.shelf.library}</option>
-          <option value="backlog">{uk.shelf.backlog}</option>
-          <option value="wishlist">{uk.shelf.wishlist}</option>
-        </select>
+        <div>
+          <label className="label" htmlFor="shelf">{uk.shelf.label}</label>
+          <select id="shelf" name="shelf" className="field" defaultValue="library">
+            <option value="library">{uk.shelf.library}</option>
+            <option value="backlog">{uk.shelf.backlog}</option>
+            <option value="wishlist">{uk.shelf.wishlist}</option>
+          </select>
+        </div>
       </div>
       <div>
         <label className="label" htmlFor="description">{uk.newGame.description}</label>
@@ -235,9 +238,10 @@ function ReviewStep({ prefill, onBack }: { prefill: Prefill; onBack: () => void 
         )}
       </p>
       {state?.error && <p role="alert" className="text-danger">{state.error}</p>}
-      <button className="btn btn-primary" disabled={pending}>
+      <button className="btn btn-primary sticky bottom-16 z-10 shadow-lg lg:static lg:self-start lg:shadow-none" disabled={pending}>
         {pending ? uk.newGame.saving : uk.newGame.save}
       </button>
+      </div>
     </form>
   );
 }

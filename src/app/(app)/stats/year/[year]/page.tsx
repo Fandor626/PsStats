@@ -17,7 +17,15 @@ export default async function YearPage({ params }: { params: Promise<{ year: str
   return (
     <main className="flex flex-col gap-6">
       <BackLink fallback="/stats">{uk.stats.back}</BackLink>
-      <h1 className="text-[28px] font-bold">{uk.stats.yearTitle(year)}</h1>
+      <div className="flex items-center justify-between gap-2">
+        <h1 className="text-[28px] font-bold">{uk.stats.yearTitle(year)}</h1>
+        <nav aria-label={uk.stats.yearNav} className="flex gap-1">
+          <Link href={`/stats/year/${year - 1}`} className="btn min-h-11" aria-label={`${year - 1}`}>‹ {year - 1}</Link>
+          {year < new Date().getFullYear() && (
+            <Link href={`/stats/year/${year + 1}`} className="btn min-h-11" aria-label={`${year + 1}`}>{year + 1} ›</Link>
+          )}
+        </nav>
+      </div>
 
       {y.sessionsCount === 0 ? (
         <p className="text-muted">{uk.stats.noYear}</p>
@@ -39,7 +47,7 @@ export default async function YearPage({ params }: { params: Promise<{ year: str
 
           <section className="flex flex-col gap-3">
             <h2 className="text-xl font-semibold">{uk.stats.yearTopGames}</h2>
-            <ul className="flex flex-col gap-2">
+            <ul className="grid gap-2 lg:grid-cols-2">
               {y.top.map((t) => (
                 <li key={t.id}>
                   <Link href={`/stats/games/${t.id}`} className="flex flex-col gap-1 rounded-card bg-surface p-3">

@@ -4,6 +4,7 @@ export const uk = {
   nav: { library: "Бібліотека", stats: "Статистика", settings: "Налаштування", label: "Основна навігація", skip: "До вмісту" },
   login: {
     title: "Вхід",
+    tagline: "Облік годин у іграх",
     email: "Електронна пошта",
     password: "Пароль",
     submit: "Увійти",
@@ -306,6 +307,7 @@ export const uk = {
     heatmap: "Активність за пів року",
     planFactSummary: (n: number, plan: number, fact: number) =>
       `${n} ігор: за сюжетом ${plan.toFixed(0)} год, награно ${fact.toFixed(0)} год (${fact >= plan ? "+" : "−"}${Math.abs(Math.round((fact / plan - 1) * 100))}%). Вгорі найбільші відхилення.`,
+    yearNav: "Інші роки",
     tabsLabel: "Розділи статистики",
     tabs: { overview: "Огляд", games: "Ігри", time: "Час", breakdown: "Розбивка" },
     ratings: "Оцінки",

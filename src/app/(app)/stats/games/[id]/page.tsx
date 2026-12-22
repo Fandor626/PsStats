@@ -23,9 +23,10 @@ export default async function GameStatsPage({ params }: { params: Promise<{ id: 
       <header>
         <p className="text-muted">{uk.stats.gameStats}</p>
         <h1 className="text-[28px] font-bold leading-tight">{g.title}</h1>
+        <Link href={`/games/${g.id}`} className="mt-1 inline-block text-accent">{uk.stats.openCard} ›</Link>
       </header>
 
-      <section className="grid grid-cols-2 gap-2 text-center sm:grid-cols-3">
+      <section className="grid grid-cols-2 gap-2 text-center sm:grid-cols-3 lg:grid-cols-6">
         <Tile label={uk.stats.totalHours} value={formatDuration(g.totalSeconds)} />
         <Tile label={uk.stats.sessions} value={String(g.sessionsCount)} />
         <Tile label={uk.stats.average} value={formatDuration(g.avgSeconds)} />
@@ -47,6 +48,7 @@ export default async function GameStatsPage({ params }: { params: Promise<{ id: 
         )}
       </section>
 
+      <div className="grid gap-6 lg:grid-cols-2 lg:items-start">
       <section className="flex flex-col gap-2">
         <h2 className="text-xl font-semibold">{uk.stats.playthroughs}</h2>
         <ul className="flex flex-col gap-2">
@@ -82,8 +84,8 @@ export default async function GameStatsPage({ params }: { params: Promise<{ id: 
           </ul>
         )}
       </section>
+      </div>
 
-      <Link href={`/games/${g.id}`} className="btn self-start">{uk.stats.openCard}</Link>
     </main>
   );
 }

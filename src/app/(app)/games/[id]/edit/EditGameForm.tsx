@@ -22,6 +22,7 @@ export function EditGameForm({ game }: Props) {
           <label className="label" htmlFor="title">{uk.newGame.name}</label>
           <input id="title" name="title" required maxLength={200} defaultValue={game.title} className="field" />
         </div>
+        <div className="grid gap-4 sm:grid-cols-2">
         <div>
           <label className="label" htmlFor="developer">{uk.newGame.developer}</label>
           <input id="developer" name="developer" maxLength={200} defaultValue={game.developer} className="field" />
@@ -30,6 +31,8 @@ export function EditGameForm({ game }: Props) {
           <label className="label" htmlFor="publisher">{uk.newGame.publisher}</label>
           <input id="publisher" name="publisher" maxLength={200} defaultValue={game.publisher} className="field" />
         </div>
+        </div>
+        <div className="grid gap-4 sm:grid-cols-2">
         <div>
           <label className="label" htmlFor="storyHours">{uk.newGame.storyHours}</label>
           <input id="storyHours" name="storyHours" inputMode="decimal" defaultValue={game.storyHours} className="field num" />
@@ -38,12 +41,13 @@ export function EditGameForm({ game }: Props) {
           <label className="label" htmlFor="price">{uk.price.label}</label>
           <input id="price" name="price" inputMode="decimal" defaultValue={game.price} placeholder={uk.price.placeholder} className="field num" />
         </div>
+        </div>
         <div>
           <label className="label" htmlFor="description">{uk.newGame.description}</label>
           <textarea id="description" name="description" rows={5} maxLength={5000} defaultValue={game.description} className="field" />
         </div>
         {state?.error && <p role="alert" className="text-danger">{state.error}</p>}
-        <button className="btn btn-primary" disabled={pending}>{pending ? uk.newGame.saving : uk.game.saveChanges}</button>
+        <button className="btn btn-primary sticky bottom-16 z-10 shadow-lg lg:static lg:self-start lg:shadow-none" disabled={pending}>{pending ? uk.newGame.saving : uk.game.saveChanges}</button>
       </form>
 
       <section className="flex flex-col gap-2 border-t border-surface-2 pt-6">
