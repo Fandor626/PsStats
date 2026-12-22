@@ -18,23 +18,42 @@
 }
 
 html, body { background: var(--color-bg); color: var(--color-text); }
+html { color-scheme: dark; }
+::selection { background: color-mix(in srgb, var(--color-accent) 45%, transparent); }
 body { font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; font-size: 16px; }
 .num { font-variant-numeric: tabular-nums; }
 
 :focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
 
-.field {
-  width: 100%; min-height: 44px; padding: 10px 12px;
-  background: var(--color-surface-2); border-radius: var(--radius-field);
-  border: 1px solid transparent; color: var(--color-text);
+/* Компоненти в шарі components: утиліти Tailwind (w-auto, text-accent…) мають перевагу над ними. */
+@layer components {
+  .field {
+    width: 100%; min-height: 44px; padding: 10px 12px;
+    background: var(--color-surface-2); border-radius: var(--radius-field);
+    border: 1px solid transparent; color: var(--color-text);
+    transition: border-color .15s, background-color .15s;
+  }
+  .field::placeholder { color: var(--color-muted); }
+  .field:hover { border-color: color-mix(in srgb, var(--color-muted) 35%, transparent); }
+  .field:focus { border-color: var(--color-accent); outline: none; }
+
+  /* Власна стрілка: нативна зміщується й різна в браузерах. */
+  select.field {
+    appearance: none; -webkit-appearance: none;
+    padding-right: 40px; cursor: pointer; text-overflow: ellipsis;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16' fill='none' stroke='%239aa6b8' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3.5 6l4.5 4.5L12.5 6'/%3E%3C/svg%3E");
+    background-repeat: no-repeat; background-position: right 12px center; background-size: 16px 16px;
+  }
+
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    min-height: 44px; padding: 0 16px; border-radius: var(--radius-field);
+    background: var(--color-surface-2); color: var(--color-text); font-weight: 600;
+    transition: background-color .15s, filter .15s;
+  }
+  .btn:hover { filter: brightness(1.12); }
+  .btn-primary { background: var(--color-accent); color: #fff; }
+  .btn:disabled { opacity: .6; }
+  .label { display: block; margin-bottom: 4px; font-size: 14px; color: var(--color-muted); }
 }
-.field:focus { border-color: var(--color-accent); outline: none; }
-.btn {
-  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
-  min-height: 44px; padding: 0 16px; border-radius: var(--radius-field);
-  background: var(--color-surface-2); color: var(--color-text); font-weight: 600;
-}
-.btn-primary { background: var(--color-accent); color: #fff; }
-.btn:disabled { opacity: .6; }
-.label { display: block; margin-bottom: 4px; font-size: 14px; color: var(--color-muted); }

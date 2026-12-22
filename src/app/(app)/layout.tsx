@@ -9,7 +9,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const timer = await getActiveTimer();
   return (
     <>
-      <div className={`mx-auto max-w-3xl px-4 pt-4 ${timer ? "pb-44" : "pb-24"}`}>{children}</div>
+      <div className={`mx-auto max-w-3xl px-4 md:max-w-4xl pt-4 ${timer ? "pb-44" : "pb-24"}`}>{children}</div>
       <SyncQueue />
       <TimerHost timer={timer ? { startedAt: timer.startedAt, gameId: timer.gameId, gameTitle: timer.gameTitle } : null} />
       <BottomNav />
