@@ -1,7 +1,7 @@
 import { cache } from "react";
 import { notFound } from "next/navigation";
 import { requireUser } from "@/server/supabase";
-import type { Game, LibraryGame, Playthrough, Session } from "./types";
+import type { Game, LibraryGame, Playthrough, Session, Shelf } from "./types";
 
 export type LibrarySort = "recent" | "played" | "title" | "rating";
 export type LibraryStatus = "all" | "in_progress" | "completed" | "abandoned";
@@ -20,25 +20,29 @@ async function signCovers(
   return map;
 }
 
-export async function listGames(q: string, sort: LibrarySort, status: LibraryStatus = "all"): Promise<LibraryGame[]> {
+export async function listGames(q: string, sort: LibrarySort, status: LibraryStatus = "all", shelf: Shelf | "all" = "all"): Promise<LibraryGame[]> {
   const { supabase } = await requireUser();
   let query = supabase
     .from("games")
-    .select("id,title,rating,cover_path,cover_url,created_at,playthroughs(id,status,created_at)");
+    .select("id,title,rating,cover_path,cover_url,created_at,playthroughs!game_id(id,status,created_at)");
 
   const term = q.trim().replace(/[\\%_]/g, (c) => `\\${c}`);
   if (term) query = query.ilike("title", `%${term}%`);
+  if (shelf !== "all") query = query.eq("shelf", shelf);
 
   if (sort === "title") query = query.order("title", { ascending: true });
   else if (sort === "rating")
     query = query.order("rating", { ascending: false, nullsFirst: false });
   else query = query.order("created_at", { ascending: false });
 
-  const { data, error } = await query;
+  // Два незалежні запити — паралельно.
+  const [{ data, error }, { data: totals }] = await Promise.all([
+    query,
+    supabase.from("game_totals").select("game_id,total_seconds,last_played_at"),
+  ]);
   if (error) throw new Error(error.message);
 
   const rows = (data ?? []) as Omit<LibraryGame, "coverUrl" | "totalSeconds" | "lastPlayedAt">[];
-  const { data: totals } = await supabase.from("game_totals").select("game_id,total_seconds,last_played_at");
   const secs = new Map((totals ?? []).map((t) => [t.game_id as string, Number(t.total_seconds)]));
   const last = new Map((totals ?? []).map((t) => [t.game_id as string, (t.last_played_at as string | null) ?? null]));
   const urls = await signCovers(supabase, rows.map((r) => r.cover_path));
@@ -67,20 +71,22 @@ export async function listGames(q: string, sort: LibrarySort, status: LibrarySta
 
 export async function getGame(id: string) {
   const { supabase } = await requireUser();
-  const { data: game } = await supabase.from("games").select("*").eq("id", id).maybeSingle();
+  // Етап 1: незалежні запити паралельно (раніше — 6 послідовних звернень до бази).
+  const [{ data: game }, { data: playthroughs }, { data: ptTotals }, { data: gTotal }] = await Promise.all([
+    supabase.from("games").select("*").eq("id", id).maybeSingle(),
+    supabase.from("playthroughs").select("*").eq("game_id", id).order("created_at", { ascending: true }),
+    supabase.from("playthrough_totals").select("playthrough_id,total_seconds").eq("game_id", id),
+    supabase.from("game_totals").select("total_seconds").eq("game_id", id).maybeSingle(),
+  ]);
   if (!game) notFound();
-  const { data: playthroughs } = await supabase
-    .from("playthroughs")
-    .select("*")
-    .eq("game_id", id)
-    .order("created_at", { ascending: true });
   const ids = (playthroughs ?? []).map((p) => p.id);
-  const { data: sessions } = ids.length
-    ? await supabase.from("sessions").select("id,playthrough_id,started_at,ended_at,duration_seconds,comment").in("playthrough_id", ids).order("started_at", { ascending: false })
-    : { data: [] };
-  const { data: ptTotals } = await supabase.from("playthrough_totals").select("playthrough_id,total_seconds").eq("game_id", id);
-  const { data: gTotal } = await supabase.from("game_totals").select("total_seconds").eq("game_id", id).maybeSingle();
-  const urls = await signCovers(supabase, [game.cover_path]);
+  // Етап 2: сесії (потрібні id проходжень) і підписані посилання — разом.
+  const [{ data: sessions }, urls] = await Promise.all([
+    ids.length
+      ? supabase.from("sessions").select("id,playthrough_id,started_at,ended_at,duration_seconds,comment").in("playthrough_id", ids).order("started_at", { ascending: false })
+      : Promise.resolve({ data: [] as unknown[] }),
+    signCovers(supabase, [game.cover_path]),
+  ]);
   return {
     game: game as Game,
     sessions: (sessions ?? []) as Session[],
@@ -94,17 +100,18 @@ export async function getGame(id: string) {
 
 export async function getPlaythrough(gameId: string, ptId: string) {
   const { supabase } = await requireUser();
-  const { data: pt } = await supabase.from("playthroughs").select("*").eq("id", ptId).eq("game_id", gameId).maybeSingle();
-  if (!pt) notFound();
-  const { data: game } = await supabase.from("games").select("id,title,primary_playthrough_id").eq("id", gameId).maybeSingle();
-  if (!game) notFound();
-  const { data: all } = await supabase.from("playthroughs").select("id,created_at").eq("game_id", gameId).order("created_at", { ascending: true });
-  const { data: sessions } = await supabase
-    .from("sessions")
-    .select("id,playthrough_id,started_at,ended_at,duration_seconds,comment")
-    .eq("playthrough_id", ptId)
-    .order("started_at", { ascending: false });
-  const { data: totals } = await supabase.from("playthrough_totals").select("*").eq("playthrough_id", ptId).maybeSingle();
+  const [{ data: pt }, { data: game }, { data: all }, { data: sessions }, { data: totals }] = await Promise.all([
+    supabase.from("playthroughs").select("*").eq("id", ptId).eq("game_id", gameId).maybeSingle(),
+    supabase.from("games").select("id,title,primary_playthrough_id").eq("id", gameId).maybeSingle(),
+    supabase.from("playthroughs").select("id,created_at").eq("game_id", gameId).order("created_at", { ascending: true }),
+    supabase
+      .from("sessions")
+      .select("id,playthrough_id,started_at,ended_at,duration_seconds,comment")
+      .eq("playthrough_id", ptId)
+      .order("started_at", { ascending: false }),
+    supabase.from("playthrough_totals").select("*").eq("playthrough_id", ptId).maybeSingle(),
+  ]);
+  if (!pt || !game) notFound();
   const index = (all ?? []).findIndex((p) => p.id === ptId);
   return {
     game: game as { id: string; title: string; primary_playthrough_id: string | null },
@@ -128,7 +135,7 @@ export const getActiveTimer = cache(async (): Promise<ActiveTimer | null> => {
   const { supabase } = await requireUser();
   const { data } = await supabase
     .from("active_timers")
-    .select("started_at,playthrough_id,playthroughs(game_id,games(title))")
+    .select("started_at,playthrough_id,playthroughs(game_id,games!game_id(title))")
     .maybeSingle();
   if (!data) return null;
   const pt = data.playthroughs as unknown as { game_id: string; games: { title: string } | null } | null;

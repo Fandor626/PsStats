@@ -12,13 +12,13 @@ test("prepareRows: прибирає згенеровані колонки, мі�
 
 test("summarize: сума секунд сесій без дедублікації", () => {
   const tables = {
-    games: [{}], playthroughs: [{}, {}], ai_estimates: [],
+    games: [{}], playthroughs: [{}, {}], ai_estimates: [], settings: [],
     sessions: [
       { started_at: "2026-12-01T15:00:00Z", ended_at: "2026-12-01T16:00:00Z" },
       { started_at: "2026-12-01T15:30:00Z", ended_at: "2026-12-01T16:30:00Z" },
     ],
   };
-  assert.deepEqual(summarize(tables), { counts: { games: 1, playthroughs: 2, sessions: 2, ai_estimates: 0 }, sessionSeconds: 7200 });
+  assert.deepEqual(summarize(tables), { counts: { games: 1, playthroughs: 2, sessions: 2, ai_estimates: 0, settings: 0 }, sessionSeconds: 7200 });
 });
 
 test("chunk ділить на частини", () => {

@@ -4,7 +4,7 @@ import { useActionState, useState, useTransition } from "react";
 import { deleteGame, updateGame, type FormState } from "@/features/games/actions";
 import { uk } from "@/i18n/uk";
 
-type Props = { game: { id: string; title: string; developer: string; publisher: string; description: string; storyHours: string } };
+type Props = { game: { id: string; title: string; developer: string; publisher: string; description: string; storyHours: string; price: string } };
 
 export function EditGameForm({ game }: Props) {
   const [state, action, pending] = useActionState(
@@ -33,6 +33,10 @@ export function EditGameForm({ game }: Props) {
         <div>
           <label className="label" htmlFor="storyHours">{uk.newGame.storyHours}</label>
           <input id="storyHours" name="storyHours" inputMode="decimal" defaultValue={game.storyHours} className="field num" />
+        </div>
+        <div>
+          <label className="label" htmlFor="price">{uk.price.label}</label>
+          <input id="price" name="price" inputMode="decimal" defaultValue={game.price} placeholder={uk.price.placeholder} className="field num" />
         </div>
         <div>
           <label className="label" htmlFor="description">{uk.newGame.description}</label>

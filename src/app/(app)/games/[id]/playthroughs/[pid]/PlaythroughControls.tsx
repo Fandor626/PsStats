@@ -2,8 +2,8 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { deletePlaythrough, renamePlaythrough, savePlaythroughNote, setPlaythroughStatus, setPrimaryPlaythrough } from "@/features/playthroughs/actions";
-import type { PlaythroughStatus } from "@/features/games/types";
+import { deletePlaythrough, renamePlaythrough, savePlaythroughNote, setPlaythroughPlatform, setPlaythroughStatus, setPrimaryPlaythrough } from "@/features/playthroughs/actions";
+import { PLATFORMS, type Platform, type PlaythroughStatus } from "@/features/games/types";
 import { uk } from "@/i18n/uk";
 
 const STATUSES: PlaythroughStatus[] = ["in_progress", "completed", "abandoned"];
@@ -16,11 +16,13 @@ export function PlaythroughControls(props: {
   effectivePrimary: boolean; // воно основне (явно або за правилом)
   note: string;
   name: string;
+  platform: Platform;
 }) {
   const router = useRouter();
   const [status, setStatus] = useState(props.status);
   const [note, setNote] = useState(props.note);
   const [name, setName] = useState(props.name);
+  const [platform, setPlatform] = useState(props.platform);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [pending, start] = useTransition();
@@ -43,6 +45,27 @@ export function PlaythroughControls(props: {
 
   return (
     <div className="flex flex-col gap-6">
+      <div>
+        <label className="label" htmlFor="pt-platform">{uk.platform.label}</label>
+        <select
+          id="pt-platform"
+          className="field"
+          value={platform}
+          disabled={pending}
+          onChange={(e) => {
+            const prev = platform;
+            const next = e.target.value as Platform;
+            setPlatform(next);
+            run(async () => {
+              const r = await setPlaythroughPlatform(props.playthroughId, next);
+              if ("error" in r) setPlatform(prev);
+              return r;
+            });
+          }}
+        >
+          {PLATFORMS.map((p) => <option key={p} value={p}>{uk.platform[p]}</option>)}
+        </select>
+      </div>
       <div>
         <span className="label">{uk.playthrough.status}</span>
         <div className="flex gap-1 rounded-field bg-surface p-1" role="group" aria-label={uk.playthrough.status}>

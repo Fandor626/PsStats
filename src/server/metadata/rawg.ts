@@ -14,6 +14,8 @@ export type RawgGame = {
   cover: string | null;
   year: string | null;
   playtime: number | null;
+  genres: string[];
+  platforms: string[];
 };
 
 export class RawgUnavailable extends Error {}
@@ -60,6 +62,8 @@ const detailSchema = z.object({
   playtime: z.number().nullish(),
   developers: names,
   publishers: names,
+  genres: names,
+  platforms: z.array(z.object({ platform: z.object({ name: z.string() }) })).nullish(),
 });
 
 const year = (d?: string | null) => (d && /^\d{4}/.test(d) ? d.slice(0, 4) : null);
@@ -88,5 +92,7 @@ export async function getRawgGame(id: number): Promise<RawgGame> {
     cover: https(d.background_image),
     year: year(d.released),
     playtime: d.playtime && d.playtime > 0 ? d.playtime : null,
+    genres: (d.genres ?? []).map((x) => x.name).slice(0, 10),
+    platforms: (d.platforms ?? []).map((p) => p.platform.name).slice(0, 12),
   };
 }

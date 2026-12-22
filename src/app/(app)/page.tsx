@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { LibraryFilters } from "./LibraryFilters";
 import { PlayButton } from "@/components/PlayButton";
 import { Cover } from "@/features/games/Cover";
 import { getActiveTimer, listGames, type LibrarySort, type LibraryStatus } from "@/features/games/queries";
@@ -17,48 +18,38 @@ const statusColor = { in_progress: "text-accent", completed: "text-success", aba
 export default async function LibraryPage({
   searchParams,
 }: {
-  searchParams: Promise<{ q?: string; sort?: string; status?: string }>;
+  searchParams: Promise<{ q?: string; sort?: string; status?: string; shelf?: string }>;
 }) {
   const sp = await searchParams;
   const q = sp.q ?? "";
   const sort: LibrarySort = sp.sort === "title" || sp.sort === "rating" || sp.sort === "played" ? sp.sort : "recent";
   const status: LibraryStatus = sp.status === "in_progress" || sp.status === "completed" || sp.status === "abandoned" ? sp.status : "all";
-  const games = await listGames(q, sort, status);
+  const shelf = sp.shelf === "library" || sp.shelf === "backlog" || sp.shelf === "wishlist" ? sp.shelf : "all";
+  const games = await listGames(q, sort, status, shelf);
   const timer = await getActiveTimer();
+  const filtered = !!q || status !== "all" || shelf !== "all";
 
   return (
     <main className="flex flex-col gap-4">
-      <h1 className="text-[28px] font-bold">{uk.library.title}</h1>
+      <h1 className="text-[28px] font-bold">
+        {uk.library.title}
+        {games.length > 0 && <span className="num ml-2 text-base font-normal text-muted">{games.length}</span>}
+      </h1>
 
-      <form className="flex flex-wrap gap-2" role="search">
-        <input name="q" defaultValue={q} placeholder={uk.library.searchPlaceholder} aria-label={uk.library.searchPlaceholder} className="field" />
-        <select name="sort" defaultValue={sort} aria-label={uk.library.sort} className="field w-auto">
-          <option value="recent">{uk.library.sortRecent}</option>
-          <option value="played">{uk.library.sortPlayed}</option>
-          <option value="title">{uk.library.sortTitle}</option>
-          <option value="rating">{uk.library.sortRating}</option>
-        </select>
-        <select name="status" defaultValue={status} aria-label={uk.library.filterStatus} className="field w-auto">
-          <option value="all">{uk.library.filterAll}</option>
-          <option value="in_progress">{uk.library.status.in_progress}</option>
-          <option value="completed">{uk.library.status.completed}</option>
-          <option value="abandoned">{uk.library.status.abandoned}</option>
-        </select>
-        <button className="btn" type="submit">OK</button>
-      </form>
+      <LibraryFilters />
 
       {games.length === 0 ? (
         <div className="rounded-card bg-surface p-6 text-center">
-          <p className="text-xl font-semibold">{q ? uk.library.nothingFound : uk.library.emptyTitle}</p>
-          {!q && <p className="mt-2 text-muted">{uk.library.emptyText}</p>}
+          <p className="text-xl font-semibold">{filtered ? uk.library.nothingFound : uk.library.emptyTitle}</p>
+          {!filtered && <p className="mt-2 text-muted">{uk.library.emptyText}</p>}
         </div>
       ) : (
-        <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+        <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4">
           {games.map((g) => {
             const latest = [...g.playthroughs].sort((a, b) => b.created_at.localeCompare(a.created_at))[0];
             return (
               <li key={g.id} className="relative">
-                <Link href={`/games/${g.id}`} className="block overflow-hidden rounded-card bg-surface">
+                <Link href={`/games/${g.id}`} className="block overflow-hidden rounded-card bg-surface transition hover:-translate-y-0.5 hover:bg-surface-2 active:translate-y-0">
                   <Cover title={g.title} url={g.coverUrl} className="aspect-[3/4] w-full" />
                   <div className="flex flex-col gap-1 p-3">
                     <span className="line-clamp-2 font-semibold">{g.title}</span>

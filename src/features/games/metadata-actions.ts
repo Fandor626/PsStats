@@ -44,6 +44,10 @@ export async function loadRawgGame(id: number): Promise<PrefillResult> {
         storyHours: est.hours != null ? String(est.hours) : "",
         storyHoursSource: est.hours != null ? "ai_estimate" : null,
         rawgPlaytime: g.playtime,
+        rawgId: g.id,
+        releasedYear: g.year ? Number(g.year) : null,
+        genres: g.genres,
+        platforms: g.platforms,
         aiStatus: est.status,
       },
     };
