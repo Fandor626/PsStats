@@ -29,7 +29,7 @@ jobs:
           set -euo pipefail
           openssl enc -aes-256-cbc -pbkdf2 -salt -in export.json -out "psstats-export-$(date -u +%F).json.enc" -pass env:EXPORT_PASSPHRASE
           shred -u export.json
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: psstats-export
           path: psstats-export-*.json.enc
