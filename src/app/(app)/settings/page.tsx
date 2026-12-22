@@ -40,6 +40,12 @@ export default async function SettingsPage() {
         )}
       </section>
 
+      <section className="flex flex-col gap-2 rounded-card bg-surface p-4">
+        <h2 className="text-xl font-semibold">{uk.settings.exportTitle}</h2>
+        <p className="text-sm text-muted">{uk.settings.exportText}</p>
+        <a href="/export" download className="btn w-fit">{uk.settings.exportCsv}</a>
+      </section>
+
       <section className="rounded-card bg-surface p-4">
         <ThemeSwitcher initial={theme} />
       </section>

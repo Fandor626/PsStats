@@ -15,6 +15,7 @@ export function TodayBlock({ data, items, timerRunning }: { data: TodayData; ite
     <section aria-label={uk.today.title} className="flex flex-col gap-3 rounded-card border border-line bg-surface p-4">
       <div className="flex flex-wrap items-baseline gap-x-6 gap-y-1">
         <h2 className="text-xl font-semibold">{uk.today.title}</h2>
+        <Link href="/next" className="order-last text-sm text-accent sm:ml-auto">{uk.next.link}</Link>
         <span className="num text-muted">{uk.today.today}: <b className="text-text">{formatDuration(data.todaySeconds)}</b></span>
         <span className="num text-muted">{uk.today.week}: <b className="text-text">{formatDuration(data.weekSeconds)}</b></span>
       </div>

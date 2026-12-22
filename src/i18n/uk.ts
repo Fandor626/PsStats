@@ -187,6 +187,21 @@ export const uk = {
     wishlist: "Хочу",
     filterAll: "Усі полиці",
   },
+  next: {
+    title: "Що зіграти далі",
+    hoursLabel: "Годин на тиждень",
+    apply: "Порахувати",
+    notStarted: "Не розпочато",
+    noStory: "тривалість невідома",
+    weeks: "тижн.",
+    empty: "Немає ігор у беклогу чи в процесі. Додай гру на полицю «Беклог».",
+    link: "Що зіграти далі ›",
+  },
+  forecast: {
+    estimate: (left: number, perWeek: number, d: Date) =>
+      `Залишилось приблизно ${left.toFixed(1)} год. За твого темпу (${perWeek.toFixed(1)} год/тиждень) закінчиш близько ${d.toLocaleDateString("uk-UA", { day: "numeric", month: "long", timeZone: "Europe/Kiev" })}.`,
+    done: "За часом ти вже пройшов сюжет.",
+  },
   today: { title: "Сьогодні", today: "Сьогодні", week: "7 днів", goal: "Ціль місяця", continue: "Продовжити" },
   timer: {
     playing: "Зараз граю",
@@ -312,6 +327,9 @@ export const uk = {
   settings: {
     title: "Налаштування",
     signOut: "Вийти",
+    exportTitle: "Експорт",
+    exportText: "Бібліотека з годинами, оцінками й цінами одним файлом, який відкривається в Excel.",
+    exportCsv: "Завантажити CSV",
     backup: "Резервна копія",
     backupLast: "Остання копія",
     backupNone: "Копій ще не було. Запусти workflow «backup» у GitHub Actions.",

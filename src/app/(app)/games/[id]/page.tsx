@@ -4,6 +4,7 @@ import { Cover } from "@/features/games/Cover";
 import { getActiveTimer, getGame } from "@/features/games/queries";
 import { effectivePrimary } from "@/domain/primary";
 import { formatDuration } from "@/domain/time";
+import { forecastCompletion } from "@/domain/forecast";
 import { uk } from "@/i18n/uk";
 import { ChangeCover } from "./ChangeCover";
 import { GameMetaControls } from "./GameMetaControls";
@@ -26,6 +27,18 @@ export default async function GamePage({ params, searchParams }: { params: Promi
     primaryExplicitId,
   );
   const credits = [game.developer, game.publisher].filter(Boolean).join(" · ");
+
+  const fc = forecastCompletion({
+    storyHours: game.story_hours != null ? Number(game.story_hours) : null,
+    playedSeconds: primary?.totalSeconds ?? totalSeconds,
+    sessions: sessions.map((x) => ({ startedAt: x.started_at, durationSeconds: x.duration_seconds })),
+  });
+  const forecastLine =
+    fc.kind === "estimate"
+      ? uk.forecast.estimate(fc.remainingHours, fc.hoursPerWeek, fc.finishDate)
+      : fc.kind === "done"
+        ? uk.forecast.done
+        : null;
 
   return (
     <main className="flex flex-col gap-6">
@@ -54,6 +67,7 @@ export default async function GamePage({ params, searchParams }: { params: Promi
           />
         )}
       </section>
+      {forecastLine && <p className="-mt-4 text-sm text-muted">{forecastLine}</p>}
       {game.field_sources?.story_hours === "ai_estimate" && (
         <p className="-mt-4 text-sm text-warn">{uk.newGame.aiEstimate}</p>
       )}
