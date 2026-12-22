@@ -23,6 +23,8 @@ export const uk = {
     emptyTitle: "Додай першу гру",
     emptyText: "Натисни «+», щоб створити першу картку.",
     nothingFound: "Нічого не знайдено.",
+    clearSearch: "Очистити пошук",
+    resetFilters: "Скинути фільтри",
     add: "Додати гру",
     hours: "г",
     status: {
