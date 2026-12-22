@@ -43,7 +43,7 @@ export default async function GamePage({ params, searchParams }: { params: Promi
         </div>
       </header>
 
-      <section className="grid grid-cols-3 gap-2 text-center" aria-label="Підсумок">
+      <section className={`grid gap-2 text-center ${game.price_uah != null ? "grid-cols-2 sm:grid-cols-4" : "grid-cols-3"}`} aria-label="Підсумок">
         <Tile label={uk.game.hoursTotal} value={formatDuration(totalSeconds)} />
         <Tile label={uk.game.primary} value={primary ? formatDuration(primary.totalSeconds) : uk.game.noValue} />
         <Tile label={uk.game.storyTime} value={game.story_hours != null ? `${game.story_hours} ${uk.library.hours}` : uk.game.noValue} />
@@ -58,53 +58,58 @@ export default async function GamePage({ params, searchParams }: { params: Promi
         <p className="-mt-4 text-sm text-warn">{uk.newGame.aiEstimate}</p>
       )}
 
-      <div className="flex flex-wrap gap-2">
-        <Link href={`/stats/games/${game.id}`} className="btn text-accent">{uk.game.gameStatsLink} ›</Link>
-        <Link href={`/games/${game.id}/edit`} className="btn">{uk.game.edit}</Link>
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
+        <div className="flex flex-col gap-6">
+          <section className="flex flex-col gap-2" aria-labelledby="pts-h">
+            <h2 id="pts-h" className="text-xl font-semibold">{uk.game.playthroughs}</h2>
+            <SessionsPanel
+              gameId={game.id}
+              primaryId={primary?.id ?? null}
+              hasExplicitPrimary={!!primaryExplicitId}
+              autoOpen={add === "1"}
+              timerRunning={!!timer}
+              playthroughs={playthroughs.map((p, i) => ({
+                id: p.id,
+                label: p.name ?? `${uk.game.unnamedPlaythrough} ${i + 1}`,
+                status: p.status,
+                totalSeconds: playthroughSeconds[p.id] ?? 0,
+              }))}
+              sessions={sessions}
+            />
+          </section>
+          <ReviewForm gameId={game.id} initial={game.review ?? ""} />
+        </div>
+
+        <aside className="flex flex-col gap-6">
+          <div className="flex flex-wrap gap-2">
+            <Link href={`/stats/games/${game.id}`} className="btn text-accent">{uk.game.gameStatsLink} ›</Link>
+            <Link href={`/games/${game.id}/edit`} className="btn">{uk.game.edit}</Link>
+          </div>
+
+          <GameMetaControls gameId={game.id} shelf={game.shelf ?? "library"} />
+
+          {(game.genres?.length > 0 || game.released_year) && (
+            <p className="text-sm text-muted">
+              {[game.released_year, game.genres?.join(", "), game.platforms?.slice(0, 4).join(", ")].filter(Boolean).join(" · ")}
+            </p>
+          )}
+
+          {game.description && (
+            <details className="group rounded-card border border-line bg-surface p-4 lg:open:block" open>
+              <summary className="cursor-pointer text-xl font-semibold marker:text-muted">{uk.game.description}</summary>
+              <p className="mt-2 whitespace-pre-line text-muted">{game.description}</p>
+            </details>
+          )}
+
+          {game.metadata_source === "rawg" && game.source_url && (
+            <p className="text-sm text-muted">
+              <a href={game.source_url} target="_blank" rel="noopener noreferrer" className="text-accent underline">
+                {uk.newGame.rawgAttribution}
+              </a>
+            </p>
+          )}
+        </aside>
       </div>
-
-      <section className="flex flex-col gap-2">
-        <h2 className="text-xl font-semibold">{uk.game.playthroughs}</h2>
-        <SessionsPanel
-          gameId={game.id}
-          primaryId={primary?.id ?? null}
-          hasExplicitPrimary={!!primaryExplicitId}
-          autoOpen={add === "1"}
-          timerRunning={!!timer}
-          playthroughs={playthroughs.map((p, i) => ({
-            id: p.id,
-            label: p.name ?? `${uk.game.unnamedPlaythrough} ${i + 1}`,
-            status: p.status,
-            totalSeconds: playthroughSeconds[p.id] ?? 0,
-          }))}
-          sessions={sessions}
-        />
-      </section>
-
-      {game.metadata_source === "rawg" && game.source_url && (
-        <p className="text-sm text-muted">
-          <a href={game.source_url} target="_blank" rel="noopener noreferrer" className="text-accent underline">
-            {uk.newGame.rawgAttribution}
-          </a>
-        </p>
-      )}
-
-      {(game.genres?.length > 0 || game.released_year) && (
-        <p className="text-sm text-muted">
-          {[game.released_year, game.genres?.join(", "), game.platforms?.slice(0, 4).join(", ")].filter(Boolean).join(" · ")}
-        </p>
-      )}
-
-      <GameMetaControls gameId={game.id} shelf={game.shelf ?? "library"} />
-
-      <ReviewForm gameId={game.id} initial={game.review ?? ""} />
-
-      {game.description && (
-        <section className="flex flex-col gap-2">
-          <h2 className="text-xl font-semibold">{uk.game.description}</h2>
-          <p className="whitespace-pre-line text-muted">{game.description}</p>
-        </section>
-      )}
     </main>
   );
 }

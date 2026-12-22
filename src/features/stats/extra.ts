@@ -6,7 +6,7 @@ const num = (v: unknown) => Number(v ?? 0);
 export async function getExtraStats() {
   const { supabase } = await requireUser();
   const month = dateToLocal(new Date()).slice(0, 7);
-  const [daily, streaks, weekdays, hours, genres, completion, settings, monthly, years, platforms, costs, titles] = await Promise.all([
+  const [daily, streaks, weekdays, hours, genres, completion, settings, monthly, years, platforms, costs, titles, ratingRows] = await Promise.all([
     supabase.from("daily_totals").select("day,total_seconds").order("day", { ascending: false }).limit(400),
     supabase.from("day_streaks").select("longest_days,current_days").maybeSingle(),
     supabase.from("weekday_totals").select("weekday,total_seconds,sessions_count"),
@@ -19,6 +19,7 @@ export async function getExtraStats() {
     supabase.from("platform_totals").select("platform,total_seconds,games_count").order("total_seconds", { ascending: false }),
     supabase.from("game_costs").select("game_id,price_uah,cost_per_hour_uah").not("price_uah", "is", null),
     supabase.from("games").select("id,title"),
+    supabase.from("games").select("rating").not("rating", "is", null),
   ]);
 
   const titleOf = new Map((titles.data ?? []).map((t) => [t.id as string, t.title as string]));
@@ -28,6 +29,17 @@ export async function getExtraStats() {
     .filter((c) => c.cost_per_hour_uah !== null)
     .map((c) => ({ gameId: c.game_id as string, title: titleOf.get(c.game_id as string) ?? "", perHour: num(c.cost_per_hour_uah) }))
     .sort((a, b) => a.perHour - b.perHour);
+
+  // Улюблена гра (6) у середній рахується як 5 зірок; розподіл показує ♥ окремо.
+  const dist = [0, 0, 0, 0, 0];
+  let fav = 0;
+  let sum = 0;
+  const rated = ratingRows.data ?? [];
+  rated.forEach((r) => {
+    const v = num(r.rating);
+    if (v === 6) { fav += 1; dist[4] += 1; sum += 5; }
+    else if (v >= 1 && v <= 5) { dist[v - 1] += 1; sum += v; }
+  });
 
   const byWeekday = Array.from({ length: 7 }, (_, i) => ({ weekday: i + 1, seconds: 0 }));
   (weekdays.data ?? []).forEach((w) => (byWeekday[num(w.weekday) - 1].seconds = num(w.total_seconds)));
@@ -51,6 +63,7 @@ export async function getExtraStats() {
     spentUah,
     pricedGames: costRows.length,
     costRanking,
+    ratings: { count: rated.length, avg: rated.length ? sum / rated.length : 0, dist, fav },
   };
 }
 
