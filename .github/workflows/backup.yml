@@ -35,3 +35,8 @@ jobs:
           path: psstats-export-*.json.enc
           retention-days: 90
           if-no-files-found: error
+      - name: Log success
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+        run: node scripts/log-backup.mjs export-summary.json

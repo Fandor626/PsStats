@@ -5,6 +5,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { uk } from "@/i18n/uk";
+import { fetchPublicImage } from "@/server/metadata/fetch-page";
 import { createClient, requireUser } from "@/server/supabase";
 import { COVER_MAX_BYTES, COVER_TYPES, type FieldSource, type Prefill } from "./types";
 
@@ -200,6 +201,17 @@ export async function createGame(_prev: FormState, fd: FormData): Promise<FormSt
   if (cover) {
     const path = await uploadCover(supabase, user.id, game.id, cover);
     if (path) await supabase.from("games").update({ cover_path: path }).eq("id", game.id);
+  } else if (prefill?.coverUrl) {
+    // Копіюємо обкладинку з RAWG/сторінки до власного сховища, щоб посилання не «протухло».
+    // Збій не критичний: лишається cover_url.
+    try {
+      const img = await fetchPublicImage(prefill.coverUrl);
+      const file = new File([new Uint8Array(img.bytes)], "cover", { type: img.type });
+      const path = await uploadCover(supabase, user.id, game.id, file);
+      if (path) await supabase.from("games").update({ cover_path: path }).eq("id", game.id);
+    } catch {
+      /* залишаємо посилання */
+    }
   }
 
   revalidatePath("/");
@@ -255,4 +267,82 @@ export async function updateCover(gameId: string, fd: FormData): Promise<FormSta
 
   revalidatePath("/");
   revalidatePath(`/games/${gameId}`);
+}
+
+// ---------- редагування й видалення гри ----------
+
+const FIELD_MAP = [
+  ["title", "title"],
+  ["developer", "developer"],
+  ["publisher", "publisher"],
+  ["description", "description"],
+  ["story_hours", "storyHours"],
+] as const;
+
+export async function updateGame(gameId: string, _prev: FormState, fd: FormData): Promise<FormState> {
+  if (!idSchema.safeParse(gameId).success) return { error: uk.game.saveFailed };
+
+  const rawHours = String(fd.get("storyHours") ?? "").trim().replace(",", ".");
+  const hours = rawHours === "" ? null : Number(rawHours);
+  if (hours !== null && !Number.isFinite(hours)) return { error: uk.newGame.hoursInvalid };
+  if (!String(fd.get("title") ?? "").trim()) return { error: uk.newGame.titleRequired };
+
+  const parsed = gameSchema.safeParse({
+    title: String(fd.get("title") ?? ""),
+    developer: String(fd.get("developer") ?? ""),
+    publisher: String(fd.get("publisher") ?? ""),
+    description: String(fd.get("description") ?? ""),
+    storyHours: hours,
+  });
+  if (!parsed.success) {
+    return { error: hours !== null && (hours < 0 || hours > 999) ? uk.newGame.hoursInvalid : uk.newGame.failed };
+  }
+  const d = parsed.data;
+
+  const { supabase } = await requireUser();
+  const { data: old } = await supabase.from("games").select("*").eq("id", gameId).maybeSingle();
+  if (!old) return { error: uk.game.saveFailed };
+
+  const next: Record<string, string | number | null> = {
+    title: d.title,
+    developer: blank(d.developer),
+    publisher: blank(d.publisher),
+    description: blank(d.description),
+    story_hours: d.storyHours,
+  };
+  const sources: Record<string, FieldSource> = { ...(old.field_sources ?? {}) };
+  let changed = 0;
+  for (const [column, key] of FIELD_MAP) {
+    const before = old[column] === null || old[column] === undefined ? null : String(old[column]);
+    const after = next[column] === null ? null : String(next[column]);
+    if (before !== after) {
+      changed++;
+      if (after === null) delete sources[key === "storyHours" ? "story_hours" : key];
+      else sources[key === "storyHours" ? "story_hours" : key] = "manual";
+    }
+  }
+
+  const { error } = await supabase
+    .from("games")
+    .update({ ...next, field_sources: sources, manual_edit_count: (old.manual_edit_count ?? 0) + changed })
+    .eq("id", gameId);
+  if (error) return { error: uk.game.saveFailed };
+
+  revalidatePath("/");
+  revalidatePath(`/games/${gameId}`);
+  redirect(`/games/${gameId}`);
+}
+
+export async function deleteGame(gameId: string): Promise<FormState> {
+  if (!idSchema.safeParse(gameId).success) return { error: uk.game.saveFailed };
+  const { supabase } = await requireUser();
+  const { data: game } = await supabase.from("games").select("id,cover_path").eq("id", gameId).maybeSingle();
+  if (!game) return { error: uk.game.saveFailed };
+  // Проходження й сесії видаляються каскадом у базі.
+  const { error } = await supabase.from("games").delete().eq("id", gameId);
+  if (error) return { error: uk.game.saveFailed };
+  if (game.cover_path) await supabase.storage.from("covers").remove([game.cover_path]);
+  revalidatePath("/");
+  revalidatePath("/stats");
+  redirect("/");
 }

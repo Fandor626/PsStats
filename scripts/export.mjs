@@ -15,5 +15,7 @@ const tables = {};
 for (const t of TABLES) tables[t] = await fetchAll(url, key, t);
 const summary = summarize(tables);
 writeFileSync(out, JSON.stringify({ version: 1, exportedAt: new Date().toISOString(), summary, tables }));
+// Окремий файл лише з лічильниками: його читає крок, що записує успіх у журнал після завантаження артефакту.
+writeFileSync("export-summary.json", JSON.stringify(summary));
 // У журнал — лише лічильники, жодних даних і ключів.
 console.log("Експорт готовий:", JSON.stringify(summary));

@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { savePlaythroughNote, setPlaythroughStatus, setPrimaryPlaythrough } from "@/features/playthroughs/actions";
+import { deletePlaythrough, renamePlaythrough, savePlaythroughNote, setPlaythroughStatus, setPrimaryPlaythrough } from "@/features/playthroughs/actions";
 import type { PlaythroughStatus } from "@/features/games/types";
 import { uk } from "@/i18n/uk";
 
@@ -15,10 +15,13 @@ export function PlaythroughControls(props: {
   explicitPrimary: boolean; // це проходження вибране основним явно
   effectivePrimary: boolean; // воно основне (явно або за правилом)
   note: string;
+  name: string;
 }) {
   const router = useRouter();
   const [status, setStatus] = useState(props.status);
   const [note, setNote] = useState(props.note);
+  const [name, setName] = useState(props.name);
+  const [confirmDelete, setConfirmDelete] = useState(false);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [pending, start] = useTransition();
 
@@ -91,6 +94,46 @@ export function PlaythroughControls(props: {
         <textarea id="pt-note" rows={4} maxLength={5000} className="field" value={note} placeholder={uk.playthrough.notePlaceholder} onChange={(e) => setNote(e.target.value)} />
         <button className="btn self-start" disabled={pending}>{uk.playthrough.noteSave}</button>
       </form>
+
+      <form
+        className="flex flex-col gap-2"
+        onSubmit={(e) => {
+          e.preventDefault();
+          run(() => renamePlaythrough(props.playthroughId, name), uk.playthrough.saved);
+        }}
+      >
+        <label className="label" htmlFor="pt-name">{uk.playthrough.name}</label>
+        <input id="pt-name" maxLength={60} className="field" value={name} placeholder={uk.playthrough.namePlaceholder} onChange={(e) => setName(e.target.value)} />
+        <button className="btn self-start" disabled={pending}>{uk.playthrough.rename}</button>
+      </form>
+
+      <div className="flex flex-col gap-2 border-t border-surface-2 pt-4">
+        {!confirmDelete ? (
+          <button type="button" className="btn self-start text-danger" onClick={() => setConfirmDelete(true)}>{uk.playthrough.delete}</button>
+        ) : (
+          <>
+            <p role="alert" className="text-danger">{uk.playthrough.confirmDelete}</p>
+            <div className="flex gap-2">
+              <button
+                type="button"
+                className="btn bg-danger text-white"
+                disabled={pending}
+                onClick={() => {
+                  setMsg(null);
+                  start(async () => {
+                    const r = await deletePlaythrough(props.playthroughId);
+                    if ("error" in r) setMsg({ ok: false, text: r.error });
+                    else router.push(`/games/${props.gameId}`);
+                  });
+                }}
+              >
+                {uk.playthrough.confirmYes}
+              </button>
+              <button type="button" className="btn" onClick={() => setConfirmDelete(false)}>{uk.game.cancel}</button>
+            </div>
+          </>
+        )}
+      </div>
 
       {msg && <p role={msg.ok ? "status" : "alert"} className={msg.ok ? "text-success" : "text-danger"}>{msg.text}</p>}
     </div>

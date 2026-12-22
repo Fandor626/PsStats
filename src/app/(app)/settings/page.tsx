@@ -1,14 +1,39 @@
 import { signOut } from "@/features/games/actions";
 import { uk } from "@/i18n/uk";
+import { formatLocal } from "@/domain/time";
+import { requireUser } from "@/server/supabase";
 
-export default function SettingsPage() {
+export default async function SettingsPage() {
+  const { supabase } = await requireUser();
+  const { data } = await supabase
+    .from("backup_log")
+    .select("created_at,counts,session_seconds")
+    .order("created_at", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  const ageDays = data ? (Date.now() - Date.parse(data.created_at)) / 86400000 : null;
+  const counts = (data?.counts ?? {}) as Record<string, number>;
+
   return (
-    <main className="flex flex-col gap-4">
+    <main className="flex flex-col gap-6">
       <h1 className="text-[28px] font-bold">{uk.settings.title}</h1>
+
+      <section className="flex flex-col gap-1 rounded-card bg-surface p-4">
+        <h2 className="text-xl font-semibold">{uk.settings.backup}</h2>
+        {data ? (
+          <>
+            <p className="num">{uk.settings.backupLast}: {formatLocal(data.created_at)}</p>
+            <p className="text-sm text-muted">{uk.settings.backupRows(counts.games ?? 0, counts.playthroughs ?? 0, counts.sessions ?? 0)}</p>
+            {ageDays !== null && ageDays > 10 && <p role="alert" className="text-warn">{uk.settings.backupStale}</p>}
+          </>
+        ) : (
+          <p className="text-warn">{uk.settings.backupNone}</p>
+        )}
+      </section>
+
       <form action={signOut}>
         <button className="btn">{uk.settings.signOut}</button>
       </form>
-      <p className="text-sm text-muted">{uk.settings.exportSoon}</p>
     </main>
   );
 }

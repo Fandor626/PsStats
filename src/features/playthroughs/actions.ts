@@ -68,3 +68,33 @@ export async function savePlaythroughNote(playthroughId: string, note: string): 
   refresh(data.game_id, playthroughId);
   return { ok: true };
 }
+
+export async function renamePlaythrough(playthroughId: string, name: string): Promise<PtResult> {
+  const trimmed = name.trim();
+  if (!id.safeParse(playthroughId).success || trimmed.length > 60) return fail;
+  const { supabase } = await requireUser();
+  const { data, error } = await supabase
+    .from("playthroughs")
+    .update({ name: trimmed === "" ? null : trimmed })
+    .eq("id", playthroughId)
+    .select("game_id")
+    .maybeSingle();
+  if (error || !data) return fail;
+  refresh(data.game_id, playthroughId);
+  return { ok: true };
+}
+
+/** Видаляє проходження разом із його сесіями. Єдине проходження гри видалити не можна. */
+export async function deletePlaythrough(playthroughId: string): Promise<PtResult> {
+  if (!id.safeParse(playthroughId).success) return fail;
+  const { supabase } = await requireUser();
+  const { data: pt } = await supabase.from("playthroughs").select("id,game_id").eq("id", playthroughId).maybeSingle();
+  if (!pt) return fail;
+  const { count } = await supabase.from("playthroughs").select("id", { count: "exact", head: true }).eq("game_id", pt.game_id);
+  if ((count ?? 0) <= 1) return { error: uk.playthrough.lastOne };
+  const { error } = await supabase.from("playthroughs").delete().eq("id", playthroughId);
+  if (error) return fail;
+  refresh(pt.game_id);
+  revalidatePath("/stats");
+  return { ok: true };
+}
