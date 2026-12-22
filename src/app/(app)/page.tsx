@@ -17,13 +17,14 @@ const statusColor = { in_progress: "text-accent", completed: "text-success", aba
 export default async function LibraryPage({
   searchParams,
 }: {
-  searchParams: Promise<{ q?: string; sort?: string; status?: string }>;
+  searchParams: Promise<{ q?: string; sort?: string; status?: string; shelf?: string }>;
 }) {
   const sp = await searchParams;
   const q = sp.q ?? "";
   const sort: LibrarySort = sp.sort === "title" || sp.sort === "rating" || sp.sort === "played" ? sp.sort : "recent";
   const status: LibraryStatus = sp.status === "in_progress" || sp.status === "completed" || sp.status === "abandoned" ? sp.status : "all";
-  const games = await listGames(q, sort, status);
+  const shelf = sp.shelf === "library" || sp.shelf === "backlog" || sp.shelf === "wishlist" ? sp.shelf : "all";
+  const games = await listGames(q, sort, status, shelf);
   const timer = await getActiveTimer();
 
   return (
@@ -43,6 +44,12 @@ export default async function LibraryPage({
           <option value="in_progress">{uk.library.status.in_progress}</option>
           <option value="completed">{uk.library.status.completed}</option>
           <option value="abandoned">{uk.library.status.abandoned}</option>
+        </select>
+        <select name="shelf" defaultValue={shelf} aria-label={uk.shelf.label} className="field w-auto">
+          <option value="all">{uk.shelf.filterAll}</option>
+          <option value="library">{uk.shelf.library}</option>
+          <option value="backlog">{uk.shelf.backlog}</option>
+          <option value="wishlist">{uk.shelf.wishlist}</option>
         </select>
         <button className="btn" type="submit">OK</button>
       </form>

@@ -199,6 +199,14 @@ function ReviewStep({ prefill, onBack }: { prefill: Prefill; onBack: () => void 
         {prefill.rawgPlaytime != null && <p className="mt-1 text-sm text-muted">{uk.newGame.rawgPlaytime(prefill.rawgPlaytime)}</p>}
       </div>
       <div>
+        <label className="label" htmlFor="shelf">{uk.shelf.label}</label>
+        <select id="shelf" name="shelf" className="field" defaultValue="library">
+          <option value="library">{uk.shelf.library}</option>
+          <option value="backlog">{uk.shelf.backlog}</option>
+          <option value="wishlist">{uk.shelf.wishlist}</option>
+        </select>
+      </div>
+      <div>
         <label className="label" htmlFor="description">{uk.newGame.description}</label>
         <textarea id="description" name="description" rows={5} maxLength={5000} value={description} onChange={(e) => setDescription(e.target.value)} className="field" />
       </div>

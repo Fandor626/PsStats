@@ -12,10 +12,18 @@ export type Game = {
   review: string | null;
   metadata_source: "rawg" | "ai_estimate" | "url" | "manual";
   cover_url: string | null;
+  rawg_id: number | null;
+  released_year: number | null;
+  genres: string[];
+  platforms: string[];
+  shelf: Shelf;
   field_sources: Record<string, FieldSource>;
   source_url: string | null;
   created_at: string;
 };
+
+export type Shelf = "library" | "backlog" | "wishlist";
+export const SHELVES: Shelf[] = ["library", "backlog", "wishlist"];
 
 export type FieldSource = "rawg" | "ai_estimate" | "url" | "manual";
 
@@ -31,12 +39,17 @@ export type Prefill = {
   storyHours: string; // порожньо, якщо немає
   storyHoursSource: "ai_estimate" | null;
   rawgPlaytime: number | null;
+  rawgId: number | null;
+  releasedYear: number | null;
+  genres: string[];
+  platforms: string[];
   aiStatus: "ok" | "cached" | "unavailable" | "limit" | "disabled" | null;
 };
 
 export const emptyPrefill: Prefill = {
   source: "manual", sourceUrl: null, title: "", developer: "", publisher: "", description: "",
-  coverUrl: null, storyHours: "", storyHoursSource: null, rawgPlaytime: null, aiStatus: null,
+  coverUrl: null, storyHours: "", storyHoursSource: null, rawgPlaytime: null, rawgId: null, releasedYear: null,
+  genres: [], platforms: [], aiStatus: null,
 };
 
 export type Playthrough = {

@@ -34,7 +34,7 @@ export async function setPlaythroughStatus(playthroughId: string, next: string):
   const s = status.safeParse(next);
   if (!id.safeParse(playthroughId).success || !s.success) return fail;
   const { supabase } = await requireUser();
-  const { data, error } = await supabase.from("playthroughs").update({ status: s.data }).eq("id", playthroughId).select("game_id").maybeSingle();
+  const { data, error } = await supabase.from("playthroughs").update({ status: s.data, completed_at: s.data === "completed" ? new Date().toISOString() : null }).eq("id", playthroughId).select("game_id").maybeSingle();
   if (error || !data) return fail;
   refresh(data.game_id, playthroughId);
   return { ok: true };

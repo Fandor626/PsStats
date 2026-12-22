@@ -5,6 +5,7 @@ import { effectivePrimary } from "@/domain/primary";
 import { formatDuration } from "@/domain/time";
 import { uk } from "@/i18n/uk";
 import { ChangeCover } from "./ChangeCover";
+import { GameMetaControls } from "./GameMetaControls";
 import { RatingControl } from "./RatingControl";
 import { ReviewForm } from "./ReviewForm";
 import { SessionsPanel } from "./SessionsPanel";
@@ -75,6 +76,14 @@ export default async function GamePage({ params, searchParams }: { params: Promi
           </a>
         </p>
       )}
+
+      {(game.genres?.length > 0 || game.released_year) && (
+        <p className="text-sm text-muted">
+          {[game.released_year, game.genres?.join(", "), game.platforms?.slice(0, 4).join(", ")].filter(Boolean).join(" · ")}
+        </p>
+      )}
+
+      <GameMetaControls gameId={game.id} shelf={game.shelf ?? "library"} />
 
       <ReviewForm gameId={game.id} initial={game.review ?? ""} />
 

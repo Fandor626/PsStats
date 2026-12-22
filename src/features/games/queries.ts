@@ -1,7 +1,7 @@
 import { cache } from "react";
 import { notFound } from "next/navigation";
 import { requireUser } from "@/server/supabase";
-import type { Game, LibraryGame, Playthrough, Session } from "./types";
+import type { Game, LibraryGame, Playthrough, Session, Shelf } from "./types";
 
 export type LibrarySort = "recent" | "played" | "title" | "rating";
 export type LibraryStatus = "all" | "in_progress" | "completed" | "abandoned";
@@ -20,7 +20,7 @@ async function signCovers(
   return map;
 }
 
-export async function listGames(q: string, sort: LibrarySort, status: LibraryStatus = "all"): Promise<LibraryGame[]> {
+export async function listGames(q: string, sort: LibrarySort, status: LibraryStatus = "all", shelf: Shelf | "all" = "all"): Promise<LibraryGame[]> {
   const { supabase } = await requireUser();
   let query = supabase
     .from("games")
@@ -28,6 +28,7 @@ export async function listGames(q: string, sort: LibrarySort, status: LibrarySta
 
   const term = q.trim().replace(/[\\%_]/g, (c) => `\\${c}`);
   if (term) query = query.ilike("title", `%${term}%`);
+  if (shelf !== "all") query = query.eq("shelf", shelf);
 
   if (sort === "title") query = query.order("title", { ascending: true });
   else if (sort === "rating")
