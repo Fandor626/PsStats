@@ -47,6 +47,7 @@ export default async function PlaythroughPage({ params }: { params: Promise<{ id
         effectivePrimary={primary?.id === playthrough.id}
         note={playthrough.note ?? ""}
         name={playthrough.name ?? ""}
+        platform={playthrough.platform}
       />
 
       <SessionsPanel
